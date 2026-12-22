@@ -16,6 +16,9 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import com.example.data.model.*
 import com.example.ui.components.FigurePrivacy
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.unit.dp
+import com.example.ui.components.CategorySalesCard
 import com.example.ui.screens.CustomersDebtScreen
 import com.example.ui.screens.ProductsCatalogScreen
 import com.example.ui.screens.SalesDashboardScreen
@@ -90,7 +93,8 @@ class ScreensScreenshotTest {
     private fun Dashboard() = SalesDashboardScreen(
         orders = orders, debtors = customers.take(1), totalDebt = 400.0, totalRevenue = 715.0, totalCollected = 270.0,
         settings = settings, onNavigateToNewSale = {}, onNavigateToDebtors = {}, onNavigateToProducts = {},
-        onSelectOrderReceipt = {}, onSendSms = {}, onEditOrder = {}, onVoidOrder = {}, products = products
+        onSelectOrderReceipt = {}, onSendSms = {}, onEditOrder = {}, onVoidOrder = {}, products = products,
+        customers = customers
     )
 
     @Composable
@@ -125,4 +129,37 @@ class ScreensScreenshotTest {
     @Test fun products_dark() = capture("products", true) { Products() }
     @Test fun customers_light() = capture("customers", false) { Customers() }
     @Test fun customers_dark() = capture("customers", true) { Customers() }
+
+    @Composable
+    private fun CategoryCard() {
+        val sampleCategoryOrders = listOf(
+            order(101, "Kwame Mensah", 1, total = 262.0, paid = 262.0, status = "PAID").copy(
+                itemsJson = Formatters.serializeCartItems(
+                    listOf(
+                        CartItem(1, "Bottled Water 500ml", ProductCategory.FOOD_DRINKS.name, "Bottle", 3.5, 12.0, 42.0),
+                        CartItem(2, "Rice 5kg Bag", ProductCategory.GROCERIES.name, "Bag", 95.0, 2.0, 190.0),
+                        CartItem(4, "Haircut", ProductCategory.SERVICES.name, "Service", 30.0, 1.0, 30.0)
+                    )
+                )
+            ),
+            order(102, "Efua Boateng", 2, total = 140.0, paid = 140.0, status = "PAID").copy(
+                itemsJson = Formatters.serializeCartItems(
+                    listOf(
+                        CartItem(1, "Bottled Water 500ml", ProductCategory.FOOD_DRINKS.name, "Pack", 35.0, 4.0, 140.0)
+                    )
+                )
+            )
+        )
+        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(16.dp)) {
+            CategorySalesCard(
+                orders = sampleCategoryOrders,
+                products = products,
+                customers = customers,
+                currency = settings.currencySymbol
+            )
+        }
+    }
+
+    @Test fun category_sales_light() = capture("category_sales", false, shown = true) { CategoryCard() }
+    @Test fun category_sales_dark() = capture("category_sales", true, shown = true) { CategoryCard() }
 }

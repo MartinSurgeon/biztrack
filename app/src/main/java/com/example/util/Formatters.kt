@@ -97,7 +97,7 @@ object Formatters {
             sb.append("📞 Tel: ${settings.businessPhone}\n")
         }
         sb.append("━━━━━━━━━━━━━━━━━━━━\n")
-        sb.append("_Thank you for your business, we look forward to serving you again!_")
+        sb.append("_Thank YOU for choosing OUR PRODUCT._")
 
         return sb.toString()
     }
@@ -146,7 +146,7 @@ object Formatters {
         if (settings.businessPhone.isNotBlank()) {
             sb.append("📞 Contact: ${settings.businessPhone}\n")
         }
-        sb.append("\n_Thank you for your business, we look forward to serving you again!_\n")
+        sb.append("\n_Thank YOU for choosing OUR PRODUCT._\n")
         sb.append("━━━━━━━━━━━━━━━━━━━━")
 
         return sb.toString()

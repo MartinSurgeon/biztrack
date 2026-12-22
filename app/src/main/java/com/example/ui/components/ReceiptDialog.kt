@@ -186,7 +186,7 @@ fun ReceiptDialog(
                     }
 
                     Spacer(Modifier.height(12.dp))
-                    Text("Thank you for your business!", style = MaterialTheme.typography.labelLarge, color = c.onSurfaceVariant,
+                    Text("Thank YOU for choosing OUR PRODUCT.", style = MaterialTheme.typography.labelLarge, color = c.onSurfaceVariant,
                         textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
                 }
 

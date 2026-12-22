@@ -318,7 +318,8 @@ fun MainAppContent(
                             },
                             onEditOrder = { order -> viewModel.orderToEdit.value = order },
                             onVoidOrder = { order -> viewModel.voidSaleOrder(order) },
-                            products = products
+                            products = products,
+                            customers = customers
                         )
                     }
                     Screen.NEW_SALE -> {

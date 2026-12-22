@@ -247,7 +247,7 @@ object DigitalReceiptGenerator {
             }
 
             y += 20f
-            y = drawFooter(pen, "Thank you for your business!", left, right, y)
+            y = drawFooter(pen, "Thank YOU for choosing OUR PRODUCT.", left, right, y)
             y + PAD
         }
     }
@@ -316,7 +316,7 @@ object DigitalReceiptGenerator {
             }
 
             y += 20f
-            y = drawFooter(pen, "Thank you for your business!", left, right, y)
+            y = drawFooter(pen, "Thank YOU for choosing OUR PRODUCT.", left, right, y)
             y + PAD
         }
     }

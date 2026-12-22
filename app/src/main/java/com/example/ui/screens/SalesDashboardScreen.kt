@@ -70,7 +70,8 @@ fun SalesDashboardScreen(
     onSendSms: (SaleOrderEntity) -> Unit,
     onEditOrder: ((SaleOrderEntity) -> Unit)? = null,
     onVoidOrder: ((SaleOrderEntity) -> Unit)? = null,
-    products: List<ProductEntity> = emptyList()
+    products: List<ProductEntity> = emptyList(),
+    customers: List<CustomerEntity> = emptyList()
 ) {
     val context = LocalContext.current
     val currency = settings.currencySymbol
@@ -178,6 +179,18 @@ fun SalesDashboardScreen(
                     }
                 }
             }
+        }
+
+        item {
+            val allClients = remember(customers, debtors) {
+                (customers + debtors).distinctBy { it.id }
+            }
+            CategorySalesCard(
+                orders = orders,
+                products = products,
+                customers = allClients,
+                currency = currency
+            )
         }
 
         item {
