@@ -73,6 +73,9 @@ interface CustomerDao {
     @Query("SELECT * FROM customers WHERE phone = :phone LIMIT 1")
     suspend fun getCustomerByPhone(phone: String): CustomerEntity?
 
+    @Query("SELECT * FROM customers WHERE TRIM(phone) = '' AND TRIM(name) = :name COLLATE NOCASE LIMIT 1")
+    suspend fun getCustomerWithoutPhone(name: String): CustomerEntity?
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertCustomer(customer: CustomerEntity): Long
 

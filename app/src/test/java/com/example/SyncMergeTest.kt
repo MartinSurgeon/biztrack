@@ -63,6 +63,17 @@ class SyncMergeTest {
         assertEquals(listOf("RESTOCK", "SALE", "VOID_RESTORE"), logs)
     }
 
+    @Test fun a_sale_without_a_phone_number_stays_off_other_customers() = runBlocking {
+        suspend fun creditSale(name: String) = repo.createSaleOrder(0, name, "", "", "[]", 50.0, 0.0, 0.0, PaymentMethod.CASH, "")
+        val ama = creditSale("Ama")
+        val kofi = creditSale("Kofi")
+        assertTrue("Kofi gets a separate account", ama.customerId != kofi.customerId)
+        assertEquals("Ama owes only for the first sale", 50.0, db.customerDao().getCustomerById(ama.customerId)!!.currentBalance, 1e-9)
+
+        assertEquals("the same name is the same customer", kofi.customerId, creditSale("kofi").customerId)
+        assertEquals(100.0, db.customerDao().getCustomerById(kofi.customerId)!!.currentBalance, 1e-9)
+    }
+
     @Test fun stock_changes_from_both_sides_all_count() = runBlocking {
         val id = repo.insertProduct(ProductEntity(name = "Water", category = "FOOD_DRINKS", unit = "Bottle", unitPrice = 3.0, stockQuantity = 50.0))
         repo.adjustProductStock(id, -5.0, "SALE", "sold on phone") // phone: 45

@@ -223,7 +223,9 @@ class FarmRepository(
 
         // If new customer (id <= 0), create or find customer
         if (effectiveCustomerId <= 0) {
-            val existing = customerDao.getCustomerByPhone(customerPhone)
+            // Without a phone number only the same name matches: a blank number would match anyone else without one.
+            val existing = if (customerPhone.isNotBlank()) customerDao.getCustomerByPhone(customerPhone)
+                else customerDao.getCustomerWithoutPhone(customerName.trim())
             if (existing != null) {
                 effectiveCustomerId = existing.id
             } else {
