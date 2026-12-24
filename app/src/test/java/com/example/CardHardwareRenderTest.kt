@@ -45,7 +45,7 @@ class CardHardwareRenderTest {
         composeTestRule.setContent {
             MyApplicationTheme(darkTheme = dark) {
                 Column(
-                    Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(20.dp),
+                    Modifier.fillMaxSize().screenBackground().padding(20.dp),
                     verticalArrangement = Arrangement.spacedBy(20.dp)
                 ) {
                     AppCard(color = MaterialTheme.colorScheme.primary) {
@@ -64,10 +64,10 @@ class CardHardwareRenderTest {
                     }
                     AppCard {
                         Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                            ProductThumbnail("", ProductCategory.FOOD_DRINKS.name, "Water", size = 64.dp, shapeRadius = 18.dp)
-                            ProductThumbnail("", "Pastries", "Croissant", size = 64.dp, shapeRadius = 18.dp)
-                            ProductThumbnail("/missing/photo.jpg", ProductCategory.ELECTRONICS.name, "Broken photo", size = 64.dp, shapeRadius = 18.dp)
-                            ProductThumbnail("", ProductCategory.EGGS.name, "Eggs", size = 64.dp, shapeRadius = 18.dp)
+                            ProductThumbnail("", ProductCategory.FOOD_DRINKS.name, "Water", size = 64.dp)
+                            ProductThumbnail("", "Pastries", "Croissant", size = 64.dp)
+                            ProductThumbnail("/missing/photo.jpg", ProductCategory.ELECTRONICS.name, "Broken photo", size = 64.dp)
+                            ProductThumbnail("", ProductCategory.EGGS.name, "Eggs", size = 64.dp)
                         }
                     }
                 }

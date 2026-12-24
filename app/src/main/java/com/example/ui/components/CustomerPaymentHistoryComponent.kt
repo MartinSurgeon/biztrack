@@ -12,8 +12,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
-import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.automirrored.outlined.ArrowForward
+import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -96,7 +96,7 @@ fun CustomerPaymentHistoryComponent(
                 text = {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(
-                            Icons.Default.ReceiptLong,
+                            Icons.Outlined.ReceiptLong,
                             contentDescription = null,
                             modifier = Modifier.size(16.dp)
                         )
@@ -116,7 +116,7 @@ fun CustomerPaymentHistoryComponent(
                 text = {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(
-                            Icons.Default.Payments,
+                            Icons.Outlined.Payments,
                             contentDescription = null,
                             modifier = Modifier.size(16.dp)
                         )
@@ -192,7 +192,7 @@ fun CustomerPaymentHistoryComponent(
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Icon(
-                            imageVector = if (transactionFilter == 1) Icons.Default.CheckCircle else Icons.Default.Receipt,
+                            imageVector = if (transactionFilter == 1) Icons.Outlined.CheckCircle else Icons.Outlined.Receipt,
                             contentDescription = null,
                             tint = if (transactionFilter == 1) FarmGreen else MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(40.dp)
@@ -255,7 +255,7 @@ fun CustomerPaymentHistoryComponent(
                     shape = RoundedCornerShape(12.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = FarmGreen)
                 ) {
-                    Icon(Icons.Default.Payment, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Icon(Icons.Outlined.Payment, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(6.dp))
                     Text("Record Part Payment", fontWeight = FontWeight.Bold, fontSize = 13.sp)
                 }
@@ -269,7 +269,7 @@ fun CustomerPaymentHistoryComponent(
                         .testTag("action_share_statement"),
                     shape = RoundedCornerShape(12.dp)
                 ) {
-                    Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(18.dp), tint = WhatsAppGreen)
+                    Icon(Icons.Outlined.Share, contentDescription = null, modifier = Modifier.size(18.dp), tint = WhatsAppGreen)
                     Spacer(modifier = Modifier.width(6.dp))
                     Text("Statement", fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
                 }
@@ -328,7 +328,7 @@ private fun CustomerFinancialSummaryHeader(
                     )
                     if (customer.phone.isNotBlank()) {
                         Text(
-                            text = "📞 ${customer.phone}",
+                            text = "${customer.phone}",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -344,7 +344,7 @@ private fun CustomerFinancialSummaryHeader(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Icon(
-                            imageVector = if (isDebtFree) Icons.Default.CheckCircle else Icons.Default.Warning,
+                            imageVector = if (isDebtFree) Icons.Outlined.CheckCircle else Icons.Outlined.Warning,
                             contentDescription = null,
                             tint = if (isDebtFree) AppTheme.status.onSuccess else AppTheme.status.onDanger,
                             modifier = Modifier.size(14.dp)
@@ -523,7 +523,7 @@ private fun TransactionItemCard(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Icon(
-                            imageVector = if (isPaidInFull) Icons.Default.CheckCircle else Icons.Default.Warning,
+                            imageVector = if (isPaidInFull) Icons.Outlined.CheckCircle else Icons.Outlined.Warning,
                             contentDescription = null,
                             tint = if (isPaidInFull) FarmGreen else DebtRed,
                             modifier = Modifier.size(14.dp)
@@ -642,7 +642,7 @@ private fun TransactionItemCard(
                     contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
                     modifier = Modifier.height(36.dp)
                 ) {
-                    Icon(Icons.Default.Receipt, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Icon(Icons.Outlined.Receipt, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(4.dp))
                     Text("View Receipt", fontSize = 12.sp)
                 }
@@ -657,7 +657,7 @@ private fun TransactionItemCard(
                             .height(36.dp)
                             .testTag("pay_order_button_${order.id}")
                     ) {
-                        Icon(Icons.Default.Payment, contentDescription = null, modifier = Modifier.size(14.dp))
+                        Icon(Icons.Outlined.Payment, contentDescription = null, modifier = Modifier.size(14.dp))
                         Spacer(modifier = Modifier.width(4.dp))
                         Text("Pay Toward Order", fontSize = 12.sp, fontWeight = FontWeight.Bold)
                     }
@@ -689,7 +689,7 @@ private fun PartPaymentsTimelineList(
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Icon(
-                    Icons.Default.HourglassEmpty,
+                    Icons.Outlined.HourglassEmpty,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(42.dp)
@@ -711,7 +711,7 @@ private fun PartPaymentsTimelineList(
                     onClick = onRecordFirstPayment,
                     shape = RoundedCornerShape(10.dp)
                 ) {
-                    Icon(Icons.Default.Payment, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Icon(Icons.Outlined.Payment, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(6.dp))
                     Text("Record Payment Now")
                 }
@@ -773,7 +773,7 @@ private fun PartPaymentTimelineItem(
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
-                        imageVector = Icons.Default.Check,
+                        imageVector = Icons.Outlined.Check,
                         contentDescription = "Payment recorded",
                         tint = FarmGreen,
                         modifier = Modifier.size(20.dp)
@@ -815,7 +815,7 @@ private fun PartPaymentTimelineItem(
                 Spacer(modifier = Modifier.height(4.dp))
 
                 Text(
-                    text = "📅 ${Formatters.formatDate(payment.timestamp)}",
+                    text = "${Formatters.formatDate(payment.timestamp)}",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontSize = 11.sp
@@ -824,7 +824,7 @@ private fun PartPaymentTimelineItem(
                 if (payment.notes.isNotBlank()) {
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
-                        text = "📝 ${payment.notes}",
+                        text = "${payment.notes}",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurface,
                         fontSize = 12.sp,
@@ -912,7 +912,7 @@ fun CustomerPaymentHistoryDialog(
                             ) {
                                 Box(contentAlignment = Alignment.Center) {
                                     Icon(
-                                        Icons.Default.HistoryEdu,
+                                        Icons.Outlined.HistoryEdu,
                                         contentDescription = null,
                                         tint = BrandGreenPrimary,
                                         modifier = Modifier.size(22.dp)
@@ -941,7 +941,7 @@ fun CustomerPaymentHistoryDialog(
                                 .size(48.dp)
                                 .testTag("close_payment_history_dialog")
                         ) {
-                            Icon(Icons.Default.Close, contentDescription = "Close")
+                            Icon(Icons.Outlined.Close, contentDescription = "Close")
                         }
                     }
 

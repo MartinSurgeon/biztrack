@@ -28,11 +28,11 @@ enum class ReceiptColor(val label: String, val argb: Int) {
 }
 
 /** Occasions with a ready-made greeting. Same list as BT_OCCASIONS in biztrack_core.php. */
-enum class SeasonalOccasion(val label: String, val greeting: String, val emoji: String) {
-    CHRISTMAS("Christmas", "Merry Christmas!", "🎄"),
-    NEW_YEAR("New Year", "Happy New Year!", "🎉"),
-    EASTER("Easter", "Happy Easter!", "🐣"),
-    EID("Eid", "Eid Mubarak!", "🌙")
+enum class SeasonalOccasion(val label: String, val greeting: String) {
+    CHRISTMAS("Christmas", "Merry Christmas!"),
+    NEW_YEAR("New Year", "Happy New Year!"),
+    EASTER("Easter", "Happy Easter!"),
+    EID("Eid", "Eid Mubarak!")
 }
 
 /** How the owner wants receipts to look, with defaults filled in for anything not chosen yet. */

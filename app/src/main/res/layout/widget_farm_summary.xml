@@ -74,7 +74,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="TODAY'S SALES"
+                android:text="Sales today"
                 android:textColor="@color/widget_muted"
                 android:textSize="10sp"
                 android:textStyle="bold" />
@@ -113,7 +113,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="TOTAL OWED (DEBT)"
+                android:text="Owed to you"
                 android:textColor="@color/widget_muted"
                 android:textSize="10sp"
                 android:textStyle="bold" />
@@ -152,7 +152,7 @@
             android:layout_weight="1"
             android:background="@drawable/widget_button_bg"
             android:gravity="center"
-            android:text="+ New Sale"
+            android:text="New sale"
             android:textColor="@color/widget_on_accent"
             android:textSize="11sp"
             android:textStyle="bold" />
@@ -165,7 +165,7 @@
             android:layout_weight="1"
             android:background="@drawable/widget_button_secondary_bg"
             android:gravity="center"
-            android:text="👥 Debt Ledger"
+            android:text="Customers"
             android:textColor="@color/widget_accent"
             android:textSize="11sp"
             android:textStyle="bold" />

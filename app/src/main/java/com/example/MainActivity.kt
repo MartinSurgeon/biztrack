@@ -16,9 +16,6 @@ import androidx.activity.viewModels
 import androidx.compose.animation.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -33,17 +30,19 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.data.model.CustomerEntity
 import com.example.data.model.SaleOrderEntity
 import com.example.ui.components.AddCustomerDialog
+import com.example.ui.components.AppIcons
 import com.example.ui.components.EditInvoiceDialog
 import com.example.ui.components.ReceiptDialog
 import com.example.ui.components.RecordPaymentDialog
 import com.example.ui.components.SmsPreviewDialog
+import com.example.ui.components.grain
+import com.example.ui.components.screenBackground
 import com.example.ui.screens.*
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.unit.sp
 import com.example.ui.theme.AppTheme
 import com.example.ui.theme.MyApplicationTheme
@@ -57,16 +56,12 @@ import kotlinx.coroutines.launch
 
 // Declaration order is the tab bar order; NEW_SALE sits in the middle as the raised action.
 // Enum names double as deep-link targets from notifications and the widget, so keep them stable.
-enum class Screen(
-    val title: String,
-    val selectedIcon: ImageVector,
-    val unselectedIcon: ImageVector
-) {
-    DASHBOARD("Home", Icons.Filled.Home, Icons.Outlined.Home),
-    DEBTORS("Customers", Icons.Filled.People, Icons.Outlined.People),
-    NEW_SALE("Sell", Icons.Filled.Add, Icons.Filled.Add),
-    PRODUCTS("Products", Icons.Filled.Inventory2, Icons.Outlined.Inventory2),
-    SETTINGS("Settings", Icons.Filled.Settings, Icons.Outlined.Settings)
+enum class Screen(val title: String, val icon: ImageVector) {
+    DASHBOARD("Home", AppIcons.Home),
+    DEBTORS("Customers", AppIcons.Users),
+    NEW_SALE("Sell", AppIcons.Plus),
+    PRODUCTS("Products", AppIcons.Box),
+    SETTINGS("Settings", AppIcons.Sliders)
 }
 
 @Composable
@@ -77,13 +72,13 @@ private fun AppTabBar(
     cartCount: Int
 ) {
     val colors = MaterialTheme.colorScheme
-    Column(modifier = Modifier.background(colors.surface)) {
+    Column(modifier = Modifier.background(AppTheme.status.navBar).grain()) {
         HorizontalDivider(thickness = 1.dp, color = colors.outlineVariant)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .windowInsetsPadding(WindowInsets.navigationBars)
-                .height(64.dp)
+                .height(68.dp)
                 .testTag("main_navigation_bar"),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -108,13 +103,12 @@ private fun AppTabBar(
                         }) {
                             Box(
                                 modifier = Modifier
-                                    .size(52.dp)
-                                    .shadow(8.dp, CircleShape, spotColor = colors.primary.copy(alpha = 0.5f))
-                                    .clip(CircleShape)
-                                    .background(colors.primary),
+                                    .size(54.dp)
+                                    .clip(RoundedCornerShape(19.dp))
+                                    .background(AppTheme.status.brand),
                                 contentAlignment = Alignment.Center
                             ) {
-                                Icon(Icons.Filled.Add, contentDescription = screen.title, tint = colors.onPrimary, modifier = Modifier.size(28.dp))
+                                Icon(screen.icon, contentDescription = screen.title, tint = AppTheme.status.onBrand, modifier = Modifier.size(26.dp))
                             }
                         }
                     } else {
@@ -125,7 +119,7 @@ private fun AppTabBar(
                                 }
                             }) {
                                 Icon(
-                                    imageVector = if (isSelected) screen.selectedIcon else screen.unselectedIcon,
+                                    imageVector = screen.icon,
                                     contentDescription = null,
                                     tint = tint,
                                     modifier = Modifier.size(24.dp)
@@ -134,8 +128,7 @@ private fun AppTabBar(
                             Spacer(Modifier.height(3.dp))
                             Text(
                                 text = screen.title,
-                                fontSize = 11.sp,
-                                fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
+                                style = MaterialTheme.typography.labelSmall,
                                 color = tint,
                                 maxLines = 1
                             )
@@ -277,8 +270,8 @@ fun MainAppContent(
     }
 
     Scaffold(
-        modifier = Modifier.fillMaxSize(),
-        containerColor = MaterialTheme.colorScheme.background,
+        modifier = Modifier.fillMaxSize().screenBackground(),
+        containerColor = Color.Transparent,
         snackbarHost = { SnackbarHost(snackbarHostState) },
         bottomBar = {
             AppTabBar(
@@ -310,6 +303,8 @@ fun MainAppContent(
                             totalDebt = totalDebt,
                             totalRevenue = totalRevenue,
                             totalCollected = totalCollected,
+                            customers = customers,
+                            payments = allPayments,
                             settings = settings,
                             onNavigateToNewSale = { currentScreen = Screen.NEW_SALE },
                             onNavigateToDebtors = { currentScreen = Screen.DEBTORS },
@@ -391,8 +386,6 @@ fun MainAppContent(
                     Screen.PRODUCTS -> {
                         ProductsCatalogScreen(
                             products = products,
-                            orders = orders,
-                            customers = customers,
                             settings = settings,
                             onSaveProduct = { product -> viewModel.saveProduct(product) },
                             onDeleteProduct = { product -> viewModel.deleteProduct(product) },

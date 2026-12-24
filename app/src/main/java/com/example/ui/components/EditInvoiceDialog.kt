@@ -11,7 +11,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.example.ui.theme.AppTheme
 import com.example.data.model.*
 import com.example.ui.theme.BrandGreenPrimary
 import com.example.ui.theme.DebtRed
@@ -128,7 +129,7 @@ fun EditInvoiceDialog(
                             ) {
                                 Box(contentAlignment = Alignment.Center) {
                                     Icon(
-                                        Icons.Default.Edit,
+                                        Icons.Outlined.Edit,
                                         contentDescription = null,
                                         tint = BrandGreenPrimary,
                                         modifier = Modifier.size(22.dp)
@@ -154,7 +155,7 @@ fun EditInvoiceDialog(
                             onClick = onDismiss,
                             modifier = Modifier.testTag("edit_invoice_close_button")
                         ) {
-                            Icon(Icons.Default.Close, contentDescription = "Close")
+                            Icon(Icons.Outlined.Close, contentDescription = "Close")
                         }
                     }
 
@@ -204,7 +205,7 @@ fun EditInvoiceDialog(
                                         }
                                     },
                                     label = { Text("Customer Name *") },
-                                    leadingIcon = { Icon(Icons.Default.Person, contentDescription = null) },
+                                    leadingIcon = { Icon(Icons.Outlined.Person, contentDescription = null) },
                                     singleLine = true,
                                     modifier = Modifier
                                         .fillMaxWidth()
@@ -220,7 +221,7 @@ fun EditInvoiceDialog(
                                         value = customerPhone,
                                         onValueChange = { customerPhone = it },
                                         label = { Text("Phone Number") },
-                                        leadingIcon = { Icon(Icons.Default.Phone, contentDescription = null) },
+                                        leadingIcon = { Icon(Icons.Outlined.Phone, contentDescription = null) },
                                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
                                         singleLine = true,
                                         modifier = Modifier
@@ -233,7 +234,7 @@ fun EditInvoiceDialog(
                                         value = customerWhatsapp,
                                         onValueChange = { customerWhatsapp = it },
                                         label = { Text("WhatsApp (Optional)") },
-                                        leadingIcon = { Icon(Icons.Default.Chat, contentDescription = null) },
+                                        leadingIcon = { Icon(Icons.Outlined.Chat, contentDescription = null) },
                                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
                                         singleLine = true,
                                         modifier = Modifier
@@ -274,7 +275,7 @@ fun EditInvoiceDialog(
                                             .testTag("edit_invoice_add_item_button"),
                                         shape = RoundedCornerShape(8.dp)
                                     ) {
-                                        Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
+                                        Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(16.dp))
                                         Spacer(modifier = Modifier.width(4.dp))
                                         Text("Add Item", fontSize = 12.sp)
                                     }
@@ -335,7 +336,7 @@ fun EditInvoiceDialog(
                                                             .size(32.dp)
                                                             .background(MaterialTheme.colorScheme.surfaceVariant, CircleShape)
                                                     ) {
-                                                        Icon(Icons.Default.Remove, contentDescription = "Decrease", modifier = Modifier.size(16.dp))
+                                                        Icon(Icons.Outlined.Remove, contentDescription = "Decrease", modifier = Modifier.size(16.dp))
                                                     }
 
                                                     val qtyFormatted = if (item.quantity % 1.0 == 0.0) item.quantity.toInt().toString() else item.quantity.toString()
@@ -358,7 +359,7 @@ fun EditInvoiceDialog(
                                                             .size(32.dp)
                                                             .background(BrandGreenPrimary.copy(alpha = 0.15f), CircleShape)
                                                     ) {
-                                                        Icon(Icons.Default.Add, contentDescription = "Increase", tint = BrandGreenPrimary, modifier = Modifier.size(16.dp))
+                                                        Icon(Icons.Outlined.Add, contentDescription = "Increase", tint = BrandGreenPrimary, modifier = Modifier.size(16.dp))
                                                     }
 
                                                     Spacer(modifier = Modifier.width(4.dp))
@@ -378,7 +379,7 @@ fun EditInvoiceDialog(
                                                         },
                                                         modifier = Modifier.size(28.dp)
                                                     ) {
-                                                        Icon(Icons.Default.DeleteOutline, contentDescription = "Remove", tint = DebtRed, modifier = Modifier.size(18.dp))
+                                                        Icon(Icons.Outlined.DeleteOutline, contentDescription = "Remove", tint = DebtRed, modifier = Modifier.size(18.dp))
                                                     }
                                                 }
                                             }
@@ -430,7 +431,7 @@ fun EditInvoiceDialog(
                                                 verticalAlignment = Alignment.CenterVertically
                                             ) {
                                                 Row(verticalAlignment = Alignment.CenterVertically) {
-                                                    Icon(Icons.Default.Sell, contentDescription = null, tint = WarningAmber, modifier = Modifier.size(14.dp))
+                                                    Icon(Icons.Outlined.Sell, contentDescription = null, tint = WarningAmber, modifier = Modifier.size(14.dp))
                                                     Spacer(modifier = Modifier.width(4.dp))
                                                     Text("Discount Granted:", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold, color = WarningAmber)
                                                 }
@@ -490,11 +491,11 @@ fun EditInvoiceDialog(
                                     value = discountText,
                                     onValueChange = { discountText = it },
                                     label = { Text("Discount Amount (${settings.currencySymbol})") },
-                                    leadingIcon = { Icon(Icons.Default.LocalOffer, contentDescription = null, tint = WarningAmber) },
+                                    leadingIcon = { Icon(Icons.Outlined.LocalOffer, contentDescription = null, tint = WarningAmber) },
                                     trailingIcon = {
                                         if (discountText.isNotBlank()) {
                                             IconButton(onClick = { discountText = "" }, modifier = Modifier.size(24.dp)) {
-                                                Icon(Icons.Default.Close, contentDescription = "Clear discount", modifier = Modifier.size(16.dp))
+                                                Icon(Icons.Outlined.Close, contentDescription = "Clear discount", modifier = Modifier.size(16.dp))
                                             }
                                         }
                                     },
@@ -511,7 +512,7 @@ fun EditInvoiceDialog(
                                     value = amountPaidText,
                                     onValueChange = { amountPaidText = it },
                                     label = { Text("Amount Paid (${settings.currencySymbol})") },
-                                    leadingIcon = { Icon(Icons.Default.Payments, contentDescription = null) },
+                                    leadingIcon = { Icon(Icons.Outlined.Payments, contentDescription = null) },
                                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                                     singleLine = true,
                                     modifier = Modifier
@@ -588,7 +589,7 @@ fun EditInvoiceDialog(
                                     value = notes,
                                     onValueChange = { notes = it },
                                     label = { Text("Invoice Notes (Optional)") },
-                                    leadingIcon = { Icon(Icons.Default.Note, contentDescription = null) },
+                                    leadingIcon = { Icon(Icons.Outlined.Note, contentDescription = null) },
                                     singleLine = true,
                                     modifier = Modifier.fillMaxWidth(),
                                     shape = RoundedCornerShape(12.dp)
@@ -640,11 +641,11 @@ fun EditInvoiceDialog(
                                 .weight(1.3f)
                                 .height(48.dp)
                                 .testTag("save_invoice_changes_button"),
-                            colors = ButtonDefaults.buttonColors(containerColor = BrandGreenPrimary),
+                            colors = ButtonDefaults.buttonColors(containerColor = AppTheme.status.brand, contentColor = AppTheme.status.onBrand),
                             shape = RoundedCornerShape(12.dp),
                             enabled = itemsList.isNotEmpty()
                         ) {
-                            Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Icon(Icons.Outlined.Check, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(6.dp))
                             Text("Save Changes", fontWeight = FontWeight.Bold)
                         }
@@ -685,7 +686,7 @@ fun EditInvoiceDialog(
                             fontWeight = FontWeight.Bold
                         )
                         IconButton(onClick = { showAddProductSheet = false }) {
-                            Icon(Icons.Default.Close, contentDescription = "Close")
+                            Icon(Icons.Outlined.Close, contentDescription = "Close")
                         }
                     }
 
@@ -766,7 +767,7 @@ fun EditInvoiceDialog(
                                             shape = RoundedCornerShape(8.dp),
                                             contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
                                         ) {
-                                            Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(14.dp))
+                                            Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(14.dp))
                                             Spacer(modifier = Modifier.width(4.dp))
                                             Text("Add", fontSize = 12.sp)
                                         }

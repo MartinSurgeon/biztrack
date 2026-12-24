@@ -3,8 +3,8 @@ package com.example.ui.components
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.DarkMode
-import androidx.compose.material.icons.filled.LightMode
+import androidx.compose.material.icons.outlined.DarkMode
+import androidx.compose.material.icons.outlined.LightMode
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -23,7 +23,7 @@ fun AppearanceCard(modifier: Modifier = Modifier) {
         ListRow(
             "Appearance",
             subtitle = "Changes right away, on this phone only",
-            icon = if (AppTheme.status.isDark) Icons.Default.DarkMode else Icons.Default.LightMode
+            icon = if (AppTheme.status.isDark) Icons.Outlined.DarkMode else Icons.Outlined.LightMode
         )
         Spacer(Modifier.height(6.dp))
         SegmentedControl(ThemeMode.entries, ThemePreference.mode, { ThemePreference.set(context, it) }, label = { it.label })

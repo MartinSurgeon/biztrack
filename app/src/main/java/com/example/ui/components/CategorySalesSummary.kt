@@ -4,9 +4,11 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -293,7 +295,35 @@ fun summarizeCategorySales(
     )
 }
 
-/** Units and value sold per category. The screen that shows it supplies the title. */
+/** Category sales over Home, opened by tapping "Total sales". */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun CategorySalesSheet(
+    orders: List<SaleOrderEntity>,
+    products: List<ProductEntity>,
+    customers: List<CustomerEntity>,
+    currency: String,
+    onDismiss: () -> Unit
+) {
+    val c = MaterialTheme.colorScheme
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        containerColor = c.background,
+        dragHandle = null, // part of the content below, so the grain runs behind it too
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    ) {
+        // Always the same height, so the period buttons don't move when a period has more or fewer categories.
+        Column(Modifier.fillMaxWidth().fillMaxHeight(0.92f).grain().verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, bottom = 24.dp)) {
+            BottomSheetDefaults.DragHandle(Modifier.align(Alignment.CenterHorizontally))
+            Text("Category sales", style = MaterialTheme.typography.headlineSmall, color = c.onBackground)
+            Text("How much you sold in each category", style = MaterialTheme.typography.bodyMedium, color = c.onSurfaceVariant)
+            Spacer(Modifier.height(16.dp))
+            CategorySalesCard(orders, products, customers, currency)
+        }
+    }
+}
+
+/** Units and value sold per category. The sheet around it supplies the title. */
 @Composable
 fun CategorySalesCard(
     orders: List<SaleOrderEntity>,
@@ -334,7 +364,7 @@ fun CategorySalesCard(
                 onClick = { periodOffset -= 1 },
                 modifier = Modifier.size(34.dp).testTag("category_period_prev")
             ) {
-                Icon(Icons.Default.ChevronLeft, contentDescription = "Previous period", tint = c.onSurface)
+                Icon(Icons.Outlined.ChevronLeft, contentDescription = "Previous period", tint = c.onSurface)
             }
             IconButton(
                 onClick = { if (periodOffset < 0) periodOffset += 1 },
@@ -342,7 +372,7 @@ fun CategorySalesCard(
                 modifier = Modifier.size(34.dp).testTag("category_period_next")
             ) {
                 Icon(
-                    Icons.Default.ChevronRight,
+                    Icons.Outlined.ChevronRight,
                     contentDescription = "Next period",
                     tint = if (periodOffset < 0) c.onSurface else c.onSurfaceVariant.copy(alpha = 0.35f)
                 )
@@ -377,7 +407,7 @@ fun CategorySalesCard(
                     .testTag("category_client_filter"),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(Icons.Default.Person, contentDescription = null, tint = c.primary, modifier = Modifier.size(18.dp))
+                Icon(Icons.Outlined.Person, contentDescription = null, tint = c.primary, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
                 Text(
                     "Client: ${selectedClient.label}",
@@ -387,7 +417,7 @@ fun CategorySalesCard(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f)
                 )
-                Icon(Icons.Default.ArrowDropDown, contentDescription = "Choose client", tint = c.onSurfaceVariant)
+                Icon(Icons.Outlined.ArrowDropDown, contentDescription = "Choose client", tint = c.onSurfaceVariant)
             }
 
             DropdownMenu(
@@ -405,7 +435,7 @@ fun CategorySalesCard(
                             )
                         },
                         leadingIcon = if (option.key == selectedClient.key) {
-                            { Icon(Icons.Default.Check, contentDescription = null, tint = c.primary, modifier = Modifier.size(18.dp)) }
+                            { Icon(Icons.Outlined.Check, contentDescription = null, tint = c.primary, modifier = Modifier.size(18.dp)) }
                         } else null,
                         onClick = {
                             selectedClientKey = option.key
@@ -454,7 +484,7 @@ fun CategorySalesCard(
                     Text("Value", style = MaterialTheme.typography.labelMedium, color = c.onSurfaceVariant)
                     Spacer(Modifier.width(6.dp))
                     Icon(
-                        if (shown) Icons.Default.VisibilityOff else Icons.Default.Visibility,
+                        if (shown) AppIcons.EyeOff else AppIcons.Eye,
                         contentDescription = if (shown) "Hide amounts" else "Show amounts",
                         tint = c.onSurfaceVariant,
                         modifier = Modifier.size(18.dp)

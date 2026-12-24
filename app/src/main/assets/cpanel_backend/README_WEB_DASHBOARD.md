@@ -42,13 +42,13 @@ This web interface allows you to manage your business inventory, sales, customer
 
 Works for any kind of business (shop, salon, restaurant, repairs, farm…), in light or dark mode (switch at the bottom of the menu), on desktop and phone.
 
-- **Dashboard**: Total sales (all time), today's and this month's sales (with change vs. the same days last month), money collected, money owed, a 14-day sales chart with a 7-day average line (hover or tap a day for its figures), best sellers, who owes you, and what's running low. The figure cards rearrange to fit any screen, from a small phone to a wide monitor.
+- **Dashboard**: Three colour cards for total sales, money owed and today's sales, then this month (with change vs. the same days last month), average sale and share collected, a 14-day sales chart with a 7-day average line (hover or tap a day for its figures), best sellers, who owes you, and what's running low. The cards rearrange to fit any screen, from a small phone to a wide monitor.
 - **New sale (POS)**: Tap products to add them (search and category filters), adjust quantities and prices, pick or type a customer, apply a discount, choose full / deposit / credit payment and a method. Stock is deducted automatically and a receipt opens when you're done.
 - **Sales**: Search and filter by date or payment status, see running totals, and open any invoice as a printable receipt or share it on WhatsApp. From the receipt you can **edit the sale** (items, quantities, prices, discount, amount paid, method, notes) or **delete it**. Stock and the customer's balance are corrected automatically, and the change reaches every phone on its next sync.
 - **Products**: Goods or services in any category, selling and cost price (margin shown automatically), add or remove stock, and low-stock alerts.
 - **Customers**: Everyone you sell to, who owes what, one-click "Collect" payments, and WhatsApp payment reminders pre-filled with the balance.
 - **Payments** and **Stock history**: A searchable record of every payment received and every stock change.
-- **Category sales**: Units and value sold in each category by day, week, month or quarter, for all clients or just one.
+- **Category sales**: Units and value sold in each category by day, week, month or quarter, for all clients or just one. Click the Total sales card on the dashboard, or open it from the menu.
 - **Settings**: Business name, tagline, phone, location, payment instructions and currency, plus the receipt's colour and an optional seasonal greeting (Christmas adds a Santa hat), with a live receipt preview.
 
 Keyboard shortcuts: `N` new sale · `/` search · `Esc` close dialogs.

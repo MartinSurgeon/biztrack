@@ -7,33 +7,30 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 
 // ---------------------------------------------------------------------------
-// Raw palette: petrol blue on cool, petrol-tinted neutrals ("Mist"), and marigold for money
-// still owed. Text/background pairings used by the theme are checked by ThemeTest.
+// Raw palette: violet from the app icon, on cool lilac-tinted neutrals. Orange is for money
+// owed and green for money in. Text/background pairings are checked by ThemeTest.
 // ---------------------------------------------------------------------------
 object Palette {
-    val Mist50 = Color(0xFFF6F9F9)
-    val Mist100 = Color(0xFFEDF2F3)
-    val Mist200 = Color(0xFFDCE5E7)
-    val Mist300 = Color(0xFFC3D0D3)
-    val Mist400 = Color(0xFF9DB1B6)
-    val Mist600 = Color(0xFF4A5C61)
-    val Mist700 = Color(0xFF35474C)
-    val Mist750 = Color(0xFF273A3F)
-    val Mist800 = Color(0xFF1F2F34)
-    val Mist850 = Color(0xFF19272B)
-    val Mist900 = Color(0xFF142024)
-    val Mist950 = Color(0xFF0B1417)
-    val Ink = Color(0xFF0E1C20)
+    val Lilac50 = Color(0xFFF4F3FA)
+    val Lilac100 = Color(0xFFE8E5F3)
+    val Lilac200 = Color(0xFFD5D0E6)
+    val Lilac600 = Color(0xFF5F5A75)
+    val Ink = Color(0xFF17132B)
 
-    val Petrol50 = Color(0xFFDDEEF1)
-    val Petrol200 = Color(0xFFD0EDF2)
-    val Petrol300 = Color(0xFF6CC5D3)
-    val Petrol600 = Color(0xFF0F5563)
-    val Petrol800 = Color(0xFF123F4A)
-    val Petrol900 = Color(0xFF0A3A44)
-    val Petrol950 = Color(0xFF06262C)
+    val Night950 = Color(0xFF100D1D)
+    val Night925 = Color(0xFF15112A)
+    val Night900 = Color(0xFF1C182E)
+    val Night800 = Color(0xFF28223F)
+    val Night700 = Color(0xFF3D3659)
+    val Night300 = Color(0xFFA39DBD)
+    val Night50 = Color(0xFFF6F4FF)
 
-    val Marigold = Color(0xFFF6B93B)
+    val Violet100 = Color(0xFFDFD8FF)
+    val Violet300 = Color(0xFFA898FF)
+    val Violet600 = Color(0xFF4B32C9)
+    val Violet700 = Color(0xFF3A22B0)
+    val Violet850 = Color(0xFF2E2460)
+    val Violet900 = Color(0xFF231663)
 }
 
 /**
@@ -60,62 +57,62 @@ data class StatusColors(
     val onInfoContainer: Color,
     val whatsApp: Color,
     val cardBorder: Color,
-    val cardShadow: Color,
-    /** Fill of the main figure card on Home, and what goes on it. */
-    val hero: Color,
-    val onHero: Color,
-    /** The part of a sum still owed, on the hero card. */
-    val heroOwed: Color,
+    /** Fill of main buttons and selected chips. The same in both modes, unlike `primary`, which is for text and icons. */
+    val brand: Color,
+    val onBrand: Color,
+    /** The filled part of a "how much is paid" bar. */
+    val progress: Color,
+    val navBar: Color,
     val isDark: Boolean
 )
 
 val LightStatusColors = StatusColors(
-    success = Color(0xFF15803D),          // 5.0:1 on white
+    success = Color(0xFF0B7A55),
     onSuccess = Color.White,
-    successContainer = Color(0xFFDCFCE7),
-    onSuccessContainer = Color(0xFF14532D),
-    warning = Color(0xFFB45309),          // 5.0:1 on white
+    successContainer = Color(0xFFCDEEDD),
+    onSuccessContainer = Color(0xFF075238),
+    warning = Color(0xFF8F5300),
     onWarning = Color.White,
-    warningContainer = Color(0xFFFEF3C7),
-    onWarningContainer = Color(0xFF78350F),
-    danger = Color(0xFFDC2626),           // 4.8:1 on white
+    warningContainer = Color(0xFFFFE9C9),
+    onWarningContainer = Color(0xFF5E3500),
+    danger = Color(0xFFB3380F),
     onDanger = Color.White,
-    dangerContainer = Color(0xFFFEE2E2),
-    onDangerContainer = Color(0xFF7F1D1D),
-    info = Color(0xFF1D4ED8),
-    infoContainer = Color(0xFFDBEAFE),
-    onInfoContainer = Color(0xFF1E3A8A),
-    whatsApp = Color(0xFF128C4A),
-    cardBorder = Palette.Mist200,
-    cardShadow = Color(0x660E3A44),
-    hero = Palette.Petrol600,
-    onHero = Color.White,
-    heroOwed = Palette.Marigold,
+    dangerContainer = Color(0xFFFFDCCF),
+    onDangerContainer = Color(0xFF8D2C07),
+    info = Color(0xFF1F5FD0),
+    infoContainer = Color(0xFFDBE7FF),
+    onInfoContainer = Color(0xFF123A86),
+    whatsApp = Color(0xFF0F7A41),
+    cardBorder = Palette.Lilac100,
+    brand = Palette.Violet600,
+    onBrand = Color.White,
+    progress = Color(0xFF2FB583),
+    navBar = Color.White,
     isDark = false
 )
 
 val DarkStatusColors = StatusColors(
-    success = Color(0xFF4ADE80),          // 10:1 on the dark card
-    onSuccess = Color(0xFF052E16),
-    successContainer = Color(0xFF0B2E1A),
-    onSuccessContainer = Color(0xFFBBF7D0),
-    warning = Color(0xFFFBBF24),
-    onWarning = Color(0xFF451A03),
-    warningContainer = Color(0xFF3A2306),
-    onWarningContainer = Color(0xFFFDE68A),
-    danger = Color(0xFFF87171),           // 6.6:1 on the dark card
-    onDanger = Color(0xFF450A0A),
-    dangerContainer = Color(0xFF3B1212),
-    onDangerContainer = Color(0xFFFECACA),
-    info = Color(0xFF60A5FA),
-    infoContainer = Color(0xFF172554),
-    onInfoContainer = Color(0xFFBFDBFE),
+    success = Color(0xFF55D6A2),
+    onSuccess = Color(0xFF04281A),
+    successContainer = Color(0xFF12382B),
+    onSuccessContainer = Color(0xFFB5F0D6),
+    warning = Color(0xFFFFC46B),
+    onWarning = Color(0xFF2F1C00),
+    warningContainer = Color(0xFF36260F),
+    onWarningContainer = Color(0xFFFFD592),
+    danger = Color(0xFFFFA07D),
+    onDanger = Color(0xFF2E0F00),
+    dangerContainer = Color(0xFF43200F),
+    onDangerContainer = Color(0xFFFFD3C2),
+    info = Color(0xFF8DB8FF),
+    infoContainer = Color(0xFF16274A),
+    onInfoContainer = Color(0xFFCFE0FF),
     whatsApp = Color(0xFF25D366),
-    cardBorder = Palette.Mist750,
-    cardShadow = Color.Transparent,
-    hero = Palette.Petrol800,
-    onHero = Palette.Petrol200,
-    heroOwed = Palette.Marigold,
+    cardBorder = Palette.Night800,
+    brand = Palette.Violet600,
+    onBrand = Color.White,
+    progress = Color(0xFF2FB583),
+    navBar = Palette.Night925,
     isDark = true
 )
 

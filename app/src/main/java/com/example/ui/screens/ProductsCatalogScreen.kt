@@ -7,6 +7,7 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -14,11 +15,12 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.KeyboardType
@@ -26,10 +28,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.data.model.AppSettingsEntity
 import com.example.data.model.CommonUnits
-import com.example.data.model.CustomerEntity
 import com.example.data.model.ProductCategory
 import com.example.data.model.ProductEntity
-import com.example.data.model.SaleOrderEntity
 import com.example.ui.components.*
 import com.example.ui.theme.AppTheme
 import com.example.util.Formatters
@@ -38,24 +38,16 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-private enum class StockFilter(val label: String) { ALL("All"), LOW("Low stock"), OUT("Out of stock") }
-
-private enum class ProductsTab(val label: String, val subtitle: String) {
-    STOCK("Stock", "Catalog, prices and stock"),
-    CATEGORY_SALES("Category sales", "How much you sold in each category")
-}
+private enum class StockFilter(val label: String) { ALL("All"), LOW("Low"), OUT("Out") }
 
 @Composable
 fun ProductsCatalogScreen(
     products: List<ProductEntity>,
-    orders: List<SaleOrderEntity>,
-    customers: List<CustomerEntity>,
     settings: AppSettingsEntity,
     onSaveProduct: (ProductEntity) -> Unit,
     onDeleteProduct: (ProductEntity) -> Unit,
     onAdjustStock: ((productId: Long, quantityChange: Double, logType: String, notes: String) -> Unit)? = null
 ) {
-    var tab by remember { mutableStateOf(ProductsTab.STOCK) }
     var productToEdit by remember { mutableStateOf<ProductEntity?>(null) }
     var isAddingNew by remember { mutableStateOf(false) }
     var productForStockAdjust by remember { mutableStateOf<ProductEntity?>(null) }
@@ -81,52 +73,33 @@ fun ProductsCatalogScreen(
         }
     }
 
-    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+    Box(Modifier.fillMaxSize().screenBackground()) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 112.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            contentPadding = PaddingValues(start = SIDE, end = SIDE, top = 10.dp, bottom = 28.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             item {
-                ScreenHeader(title = "Products", subtitle = tab.subtitle)
-            }
-
-            item {
-                SegmentedControl(ProductsTab.entries, tab, { tab = it }, label = { it.label })
-            }
-
-            if (tab == ProductsTab.CATEGORY_SALES) {
-                item { CategorySalesCard(orders, products, customers, settings.currencySymbol) }
-                return@LazyColumn
-            }
-
-            item {
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    MetricMiniCard("Items", products.size.toString(), Icons.Default.Inventory2, Tone.PRIMARY, Modifier.weight(1f),
-                        caption = "${categories.size} ${if (categories.size == 1) "category" else "categories"}")
-                    MetricMiniCard("Stock value", Formatters.formatCurrency(inventoryValue, settings.currencySymbol), Icons.Default.Sell, Tone.SUCCESS, Modifier.weight(1f),
-                        caption = if (lowCount + outCount > 0) "${lowCount + outCount} need attention" else "all stocked",
-                        hiddenValue = maskedAmount(settings.currencySymbol))
+                ScreenHeader(title = "Products", below = { StockWorth(products.size, inventoryValue, settings.currencySymbol) }) {
+                    CircleIconButton(AppIcons.Plus, "Add product", { isAddingNew = true }, tone = Tone.PRIMARY, size = 44.dp, solid = true,
+                        modifier = Modifier.testTag("add_product_fab"))
                 }
             }
 
             item {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(Modifier.padding(top = 4.dp, bottom = 2.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     SearchField(query, { query = it }, "Search products")
                     ChipRow {
-                        StockFilter.entries.forEach { f ->
-                            PillChip(
-                                f.label, stockFilter == f, { stockFilter = f },
-                                count = when (f) { StockFilter.ALL -> null; StockFilter.LOW -> lowCount; StockFilter.OUT -> outCount }
-                            )
+                        PillChip("All", stockFilter == StockFilter.ALL && selectedCategoryFilter == "ALL", {
+                            stockFilter = StockFilter.ALL; selectedCategoryFilter = "ALL"
+                        })
+                        // Stock level and category work together; tapping a chosen chip again clears it.
+                        listOf(StockFilter.LOW to lowCount, StockFilter.OUT to outCount).forEach { (f, count) ->
+                            PillChip(f.label, stockFilter == f, { stockFilter = if (stockFilter == f) StockFilter.ALL else f }, count = count)
                         }
-                    }
-                    if (categories.size > 1) {
-                        ChipRow {
-                            PillChip("All categories", selectedCategoryFilter == "ALL", { selectedCategoryFilter = "ALL" })
-                            categories.forEach { key ->
-                                PillChip(ProductCategory.labelFor(key), selectedCategoryFilter == key, { selectedCategoryFilter = key }, icon = categoryIcon(key))
-                            }
+                        if (categories.size > 1) categories.forEach { key ->
+                            PillChip(ProductCategory.labelFor(key), selectedCategoryFilter == key,
+                                { selectedCategoryFilter = if (selectedCategoryFilter == key) "ALL" else key })
                         }
                     }
                 }
@@ -137,7 +110,7 @@ fun ProductsCatalogScreen(
                     AppCard {
                         if (products.isEmpty()) {
                             EmptyState(
-                                icon = Icons.Default.Inventory2,
+                                icon = AppIcons.Box,
                                 title = "Add your first product",
                                 message = "Goods or services — set a price, unit and opening stock.",
                                 tone = Tone.PRIMARY,
@@ -145,32 +118,23 @@ fun ProductsCatalogScreen(
                                 onAction = { isAddingNew = true }
                             )
                         } else {
-                            EmptyState(Icons.Default.FilterAltOff, "Nothing here", "No products match these filters.")
+                            EmptyState(Icons.Outlined.FilterAltOff, "Nothing here", "No products match these filters.")
                         }
                     }
                 }
             } else {
-                items(filteredProducts, key = { it.id }) { product ->
-                    ProductCatalogGridCard(
-                        product = product,
-                        currencySymbol = settings.currencySymbol,
-                        onAdjustStock = if (onAdjustStock != null) { { productForStockAdjust = product } } else null,
-                        onEdit = { productToEdit = product }
-                    )
+                items(filteredProducts.chunked(2), key = { it.first().id }) { pair ->
+                    TileRow(pair) { product, tile ->
+                        ProductStockTile(
+                            product = product,
+                            currencySymbol = settings.currencySymbol,
+                            onAdjustStock = if (onAdjustStock != null) { { productForStockAdjust = product } } else null,
+                            onEdit = { productToEdit = product },
+                            modifier = tile
+                        )
+                    }
                 }
             }
-        }
-
-        if (tab == ProductsTab.STOCK) {
-            ExtendedFloatingActionButton(
-                onClick = { isAddingNew = true },
-                containerColor = MaterialTheme.colorScheme.primary,
-                contentColor = MaterialTheme.colorScheme.onPrimary,
-                shape = RoundedCornerShape(18.dp),
-                icon = { Icon(Icons.Default.Add, contentDescription = null) },
-                text = { Text("Add product", style = MaterialTheme.typography.labelLarge) },
-                modifier = Modifier.align(Alignment.BottomEnd).padding(20.dp).testTag("add_product_fab")
-            )
         }
     }
 
@@ -294,7 +258,7 @@ fun ProductFormDialog(
 
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(contentAlignment = Alignment.Center) {
-                    ProductThumbnail(imageUri, category, name.ifBlank { "Product" }, size = 72.dp, shapeRadius = 20.dp, fallbackUrl = remoteUrl)
+                    ProductThumbnail(imageUri, category, name.ifBlank { "Product" }, size = 72.dp, fallbackUrl = remoteUrl)
                     if (importingPhoto) CircularProgressIndicator(Modifier.size(28.dp), strokeWidth = 3.dp)
                 }
                 Spacer(Modifier.width(14.dp))
@@ -311,10 +275,10 @@ fun ProductFormDialog(
                     )
                 }
                 AppButton(if (!hasPhoto || photoBroken) "Choose" else "Change", pickPhoto,
-                    variant = ButtonVariant.SECONDARY, icon = Icons.Default.PhotoCamera, height = 40.dp, enabled = !importingPhoto)
+                    variant = ButtonVariant.SECONDARY, icon = Icons.Outlined.PhotoCamera, height = 40.dp, enabled = !importingPhoto)
                 if (hasPhoto && !importingPhoto) {
                     Spacer(Modifier.width(6.dp))
-                    CircleIconButton(Icons.Default.Close, "Remove photo", {
+                    CircleIconButton(Icons.Outlined.Close, "Remove photo", {
                         if (imageUri != initialProduct.imageUri) ProductImageStore.delete(context, imageUri)
                         imageUri = ""
                         remoteUrl = ""
@@ -360,7 +324,7 @@ fun ProductFormDialog(
 
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (!isNew) {
-                    AppButton("Delete", { showDeleteConfirm = true }, variant = ButtonVariant.SECONDARY, icon = Icons.Default.DeleteOutline, modifier = Modifier.weight(1f))
+                    AppButton("Delete", { showDeleteConfirm = true }, variant = ButtonVariant.SECONDARY, icon = Icons.Outlined.DeleteOutline, modifier = Modifier.weight(1f))
                 }
                 AppButton(
                     text = if (isNew) "Add product" else "Save changes",
@@ -455,9 +419,9 @@ private fun CategoryPicker(selected: String, usage: Map<String, Int>, onSelect: 
             }
             if (rest.isNotEmpty()) {
                 PillChip(if (showAll) "Less" else "More", false, { showAll = !showAll },
-                    icon = if (showAll) Icons.Default.ExpandLess else Icons.Default.ExpandMore)
+                    icon = if (showAll) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore)
             }
-            if (!adding) PillChip("New", false, { adding = true }, icon = Icons.Default.Add)
+            if (!adding) PillChip("New", false, { adding = true }, icon = Icons.Outlined.Add)
         }
         AnimatedVisibility(adding) {
             Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -468,7 +432,7 @@ private fun CategoryPicker(selected: String, usage: Map<String, Int>, onSelect: 
                     modifier = Modifier.weight(1f)
                 )
                 AppButton("Add", { addNew() }, enabled = newName.isNotBlank(), height = 52.dp)
-                CircleIconButton(Icons.Default.Close, "Cancel new category", { adding = false; newName = "" }, size = 44.dp)
+                CircleIconButton(Icons.Outlined.Close, "Cancel new category", { adding = false; newName = "" }, size = 44.dp)
             }
         }
     }
@@ -499,7 +463,7 @@ fun StockAdjustmentDialog(
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                ProductThumbnail(product.imageUri, product.category, product.name, size = 48.dp, shapeRadius = 14.dp, fallbackUrl = product.remoteImageOrBlank)
+                ProductThumbnail(product.imageUri, product.category, product.name, size = 48.dp, fallbackUrl = product.remoteImageOrBlank)
                 Spacer(Modifier.width(12.dp))
                 Column {
                     Text("Adjust stock", style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onSurface)
@@ -523,7 +487,7 @@ fun StockAdjustmentDialog(
                 Banner(
                     text = "New stock: ${formatQty(resultingStock)} ${product.unit}",
                     tone = if (isAddition) Tone.SUCCESS else Tone.WARNING,
-                    icon = if (isAddition) Icons.Default.TrendingUp else Icons.Default.TrendingDown
+                    icon = if (isAddition) Icons.Outlined.TrendingUp else Icons.Outlined.TrendingDown
                 )
             }
 
@@ -538,52 +502,87 @@ fun StockAdjustmentDialog(
     }
 }
 
+/** "23 items, worth GH₵ 32,420.00", with the eye that hides the sum. */
 @Composable
-fun ProductCatalogGridCard(
-    product: ProductEntity,
-    currencySymbol: String,
-    onAdjustStock: (() -> Unit)?,
-    onEdit: () -> Unit
-) {
-    val isOutOfStock = product.stockQuantity <= 0 || !product.inStock
-    val isLow = !isOutOfStock && product.stockQuantity <= product.minStockThreshold
-    val c = MaterialTheme.colorScheme
-
-    AppCard(onClick = onEdit, contentPadding = PaddingValues(14.dp), modifier = Modifier.testTag("product_catalog_card_${product.id}")) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            ProductThumbnail(product.imageUri, product.category, product.name, size = 56.dp, shapeRadius = 16.dp, fallbackUrl = product.remoteImageOrBlank)
-            Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f)) {
-                Text(product.name, style = MaterialTheme.typography.titleSmall, color = c.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(ProductCategory.labelFor(product.category), style = MaterialTheme.typography.bodySmall, color = c.onSurfaceVariant, maxLines = 1)
-                Spacer(Modifier.height(6.dp))
-                StatusBadge(
-                    text = when {
-                        !product.inStock -> "Unavailable"
-                        isOutOfStock -> "Out of stock"
-                        else -> "${formatQty(product.stockQuantity)} ${product.unit}"
-                    },
-                    tone = when {
-                        isOutOfStock -> Tone.DANGER
-                        isLow -> Tone.WARNING
-                        else -> Tone.SUCCESS
-                    }
-                )
-            }
-            Column(horizontalAlignment = Alignment.End) {
-                Text(Formatters.formatCurrency(product.unitPrice, currencySymbol), style = MaterialTheme.typography.titleMedium, color = c.onSurface)
-                Text("per ${product.unit}", style = MaterialTheme.typography.bodySmall, color = c.onSurfaceVariant, maxLines = 1)
-                Spacer(Modifier.height(8.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (onAdjustStock != null) {
-                        CircleIconButton(Icons.Default.Inventory, "Adjust stock", onAdjustStock, tone = Tone.PRIMARY, size = 36.dp,
-                            modifier = Modifier.testTag("adjust_stock_button_${product.id}"))
-                    }
-                    CircleIconButton(Icons.Default.Edit, "Edit product", onEdit, size = 36.dp,
-                        modifier = Modifier.testTag("edit_product_button_${product.id}"))
-                }
-            }
-        }
+private fun StockWorth(count: Int, value: Double, currency: String) {
+    val context = LocalContext.current
+    val shown = figuresShown()
+    val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    Row(
+        Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClickLabel = if (shown) "Hide amounts" else "Show amounts") { FigurePrivacy.toggle(context) }
+            .padding(vertical = 2.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            "$count ${if (count == 1) "item" else "items"}, worth ${if (shown) Formatters.formatCurrency(value, currency) else maskedAmount(currency)}",
+            style = MaterialTheme.typography.bodyMedium, color = muted
+        )
+        Spacer(Modifier.width(8.dp))
+        Icon(if (shown) AppIcons.EyeOff else AppIcons.Eye, contentDescription = null, tint = muted, modifier = Modifier.size(17.dp))
     }
 }
 
+/** "GH₵ 95.00 / Bag" */
+@Composable
+fun UnitPrice(product: ProductEntity, currencySymbol: String) {
+    Row {
+        Text(Formatters.formatCurrency(product.unitPrice, currencySymbol), style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurface, maxLines = 1, modifier = Modifier.alignByBaseline())
+        Text(" / ${product.unit}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.alignByBaseline())
+    }
+}
+
+/** Two tiles side by side, both as tall as the taller one. */
+@Composable
+fun TileRow(pair: List<ProductEntity>, tile: @Composable (ProductEntity, Modifier) -> Unit) {
+    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        pair.forEach { tile(it, Modifier.weight(1f).fillMaxHeight()) }
+        if (pair.size == 1) Spacer(Modifier.weight(1f))
+    }
+}
+
+/** A product and its stock. Tapping it opens the edit form. */
+@Composable
+fun ProductStockTile(
+    product: ProductEntity,
+    currencySymbol: String,
+    onAdjustStock: (() -> Unit)?,
+    onEdit: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val isOut = product.stockQuantity <= 0 || !product.inStock
+    val isLow = !isOut && product.stockQuantity <= product.minStockThreshold
+    val c = MaterialTheme.colorScheme
+    val s = AppTheme.status
+
+    AppCard(
+        onClick = onEdit, modifier = modifier.testTag("product_catalog_card_${product.id}"),
+        contentPadding = PaddingValues(start = 14.dp, top = 13.dp, bottom = 13.dp)
+    ) {
+        Row {
+            ProductThumbnail(product.imageUri, product.category, product.name, size = 58.dp, fallbackUrl = product.remoteImageOrBlank)
+            Spacer(Modifier.weight(1f))
+            RowMenu("More for ${product.name}", Modifier.size(40.dp)) { close ->
+                RowMenuItem("Edit product", Icons.Outlined.Edit, { close(); onEdit() }, Modifier.testTag("edit_product_button_${product.id}"))
+                if (onAdjustStock != null) {
+                    RowMenuItem("Adjust stock", AppIcons.Box, { close(); onAdjustStock() }, Modifier.testTag("adjust_stock_button_${product.id}"))
+                }
+            }
+        }
+        Column(Modifier.padding(top = 8.dp, end = 14.dp)) {
+            Text(product.name, style = MaterialTheme.typography.titleSmall, color = c.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            UnitPrice(product, currencySymbol)
+            Text(
+                when {
+                    !product.inStock -> "Unavailable"
+                    isOut -> "Out of stock"
+                    isLow -> "${formatQty(product.stockQuantity)} left"
+                    else -> "${formatQty(product.stockQuantity)} in stock"
+                },
+                style = MaterialTheme.typography.labelMedium,
+                color = when { isOut -> s.danger; isLow -> s.warning; else -> s.success }, maxLines = 1
+            )
+        }
+    }
+}

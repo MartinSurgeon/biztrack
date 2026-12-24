@@ -8,7 +8,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -22,6 +22,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.example.ui.theme.AppTheme
 import com.example.data.model.AppSettingsEntity
 import com.example.data.remote.SmsService
 import com.example.ui.theme.BrandGreenPrimary
@@ -81,7 +82,7 @@ fun SmsPreviewDialog(
                             ) {
                                 Box(contentAlignment = Alignment.Center) {
                                     Icon(
-                                        Icons.Default.Sms,
+                                        Icons.Outlined.Sms,
                                         contentDescription = "SMS Icon",
                                         tint = BrandGreenPrimary,
                                         modifier = Modifier.size(22.dp)
@@ -113,7 +114,7 @@ fun SmsPreviewDialog(
                                 .testTag("close_sms_dialog_button")
                         ) {
                             Icon(
-                                Icons.Default.Close,
+                                Icons.Outlined.Close,
                                 contentDescription = "Close Dialog",
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -129,7 +130,7 @@ fun SmsPreviewDialog(
                         label = { Text("Recipient Phone Number") },
                         placeholder = { Text("e.g. 0244123456") },
                         leadingIcon = {
-                            Icon(Icons.Default.Phone, contentDescription = null, tint = BrandGreenPrimary)
+                            Icon(Icons.Outlined.Phone, contentDescription = null, tint = BrandGreenPrimary)
                         },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
                         singleLine = true,
@@ -183,7 +184,7 @@ fun SmsPreviewDialog(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Icon(
-                                    Icons.Default.Warning,
+                                    Icons.Outlined.Warning,
                                     contentDescription = "Warning",
                                     tint = MaterialTheme.colorScheme.error,
                                     modifier = Modifier.size(18.dp)
@@ -215,7 +216,7 @@ fun SmsPreviewDialog(
                             .height(50.dp)
                             .testTag("send_smsonlinegh_button"),
                         shape = RoundedCornerShape(12.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = BrandGreenPrimary)
+                        colors = ButtonDefaults.buttonColors(containerColor = AppTheme.status.brand, contentColor = AppTheme.status.onBrand)
                     ) {
                         if (isSending) {
                             CircularProgressIndicator(
@@ -226,7 +227,7 @@ fun SmsPreviewDialog(
                             Spacer(modifier = Modifier.width(10.dp))
                             Text("Sending via SMSOnlineGH...", fontWeight = FontWeight.Bold)
                         } else {
-                            Icon(Icons.Default.Send, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Icon(Icons.Outlined.Send, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(8.dp))
                             Text("Send SMS via SMSOnlineGH", fontWeight = FontWeight.Bold)
                         }
@@ -246,7 +247,7 @@ fun SmsPreviewDialog(
                             .testTag("send_native_sms_button"),
                         shape = RoundedCornerShape(12.dp)
                     ) {
-                        Icon(Icons.Default.PhoneAndroid, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Icon(Icons.Outlined.PhoneAndroid, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(8.dp))
                         Text("Send via Phone SMS App", fontWeight = FontWeight.SemiBold)
                     }

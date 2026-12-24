@@ -21,7 +21,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.material3.TabRowDefaults.tabIndicatorOffset
 import androidx.compose.runtime.*
@@ -52,6 +52,7 @@ import com.example.ui.components.AppearanceCard
 import com.example.ui.components.ReceiptDesignCard
 import com.example.ui.components.ScreenHeader
 import com.example.ui.components.SegmentedControl
+import com.example.ui.components.screenBackground
 import com.example.ui.theme.AppTheme
 import com.example.ui.theme.BrandGreenPrimary
 import com.example.ui.theme.DebtRed
@@ -63,9 +64,9 @@ import com.example.util.withReceiptLook
 import java.io.File
 
 enum class SettingsTab(val title: String, val icon: ImageVector, val subtitle: String) {
-    PROFILE("Business", Icons.Default.Storefront, "Appearance, business details and payment info"),
-    BACKUP("Backup", Icons.Default.CloudSync, "Cloud sync and phone backups"),
-    SMS("SMS", Icons.Default.Sms, "SMS gateway and automatic alerts")
+    PROFILE("Business", Icons.Outlined.Storefront, "Appearance, business details and payment info"),
+    BACKUP("Backup", Icons.Outlined.CloudSync, "Cloud sync and phone backups"),
+    SMS("SMS", Icons.Outlined.Sms, "SMS gateway and automatic alerts")
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -197,7 +198,8 @@ fun SettingsScreen(
     }
 
     Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = Color.Transparent,
+        modifier = Modifier.screenBackground(),
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         bottomBar = {
             // Save bar only appears when there is something to save.
@@ -221,7 +223,7 @@ fun SettingsScreen(
                         Spacer(modifier = Modifier.width(12.dp))
                         AppButton(
                             text = "Save",
-                            icon = Icons.Default.Check,
+                            icon = Icons.Outlined.Check,
                             onClick = {
                                 onSaveSettings(currentSettingsSnapshot)
                                 Toast.makeText(context, "Settings saved", Toast.LENGTH_SHORT).show()
@@ -237,9 +239,8 @@ fun SettingsScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .background(MaterialTheme.colorScheme.background)
         ) {
-            Column(modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 12.dp)) {
+            Column(modifier = Modifier.fillMaxWidth().padding(start = SIDE, end = SIDE, top = 10.dp)) {
                 ScreenHeader(title = "Settings", subtitle = selectedTab.subtitle)
                 Spacer(modifier = Modifier.height(12.dp))
                 SegmentedControl(
@@ -254,7 +255,7 @@ fun SettingsScreen(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(horizontal = 16.dp),
+                    .padding(horizontal = SIDE),
                 contentAlignment = Alignment.TopCenter
             ) {
                 Column(
@@ -405,7 +406,7 @@ fun SettingsScreen(
         AlertDialog(
             onDismissRequest = { recentBackupSuccessData = null },
             icon = {
-                Icon(Icons.Default.CheckCircle, contentDescription = null, tint = FarmGreen, modifier = Modifier.size(36.dp))
+                Icon(Icons.Outlined.CheckCircle, contentDescription = null, tint = FarmGreen, modifier = Modifier.size(36.dp))
             },
             title = {
                 Text("Database Backup Complete", fontWeight = FontWeight.Bold)
@@ -440,9 +441,9 @@ fun SettingsScreen(
                         context.startActivity(Intent.createChooser(shareIntent, "Share Database Backup"))
                         recentBackupSuccessData = null
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = BrandGreenPrimary)
+                    colors = ButtonDefaults.buttonColors(containerColor = AppTheme.status.brand, contentColor = AppTheme.status.onBrand)
                 ) {
-                    Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Icon(Icons.Outlined.Share, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(6.dp))
                     Text("Share JSON")
                 }
@@ -472,7 +473,7 @@ fun SettingsScreen(
         AlertDialog(
             onDismissRequest = { fileToConfirmRestore = null },
             icon = {
-                Icon(Icons.Default.WarningAmber, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(36.dp))
+                Icon(Icons.Outlined.WarningAmber, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(36.dp))
             },
             title = {
                 Text("Restore Database from File?", fontWeight = FontWeight.Bold)
@@ -496,7 +497,7 @@ fun SettingsScreen(
                             Toast.makeText(context, result.message, Toast.LENGTH_LONG).show()
                         }
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = BrandGreenPrimary)
+                    colors = ButtonDefaults.buttonColors(containerColor = AppTheme.status.brand, contentColor = AppTheme.status.onBrand)
                 ) {
                     Text("Confirm Restore")
                 }
@@ -514,7 +515,7 @@ fun SettingsScreen(
         AlertDialog(
             onDismissRequest = { uriToConfirmRestore = null },
             icon = {
-                Icon(Icons.Default.WarningAmber, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(36.dp))
+                Icon(Icons.Outlined.WarningAmber, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(36.dp))
             },
             title = {
                 Text("Restore Database from Selected File?", fontWeight = FontWeight.Bold)
@@ -538,7 +539,7 @@ fun SettingsScreen(
                             Toast.makeText(context, result.message, Toast.LENGTH_LONG).show()
                         }
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = BrandGreenPrimary)
+                    colors = ButtonDefaults.buttonColors(containerColor = AppTheme.status.brand, contentColor = AppTheme.status.onBrand)
                 ) {
                     Text("Confirm Restore")
                 }
@@ -556,7 +557,7 @@ fun SettingsScreen(
         AlertDialog(
             onDismissRequest = { showConfirmCloudRestoreDialog = false },
             icon = {
-                Icon(Icons.Default.CloudDownload, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(36.dp))
+                Icon(Icons.Outlined.CloudDownload, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(36.dp))
             },
             title = {
                 Text("Pull & Restore from Cloud MySQL?", fontWeight = FontWeight.Bold)
@@ -586,7 +587,7 @@ fun SettingsScreen(
                             Toast.makeText(context, result.message, Toast.LENGTH_LONG).show()
                         }
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
+                    colors = ButtonDefaults.buttonColors(containerColor = AppTheme.status.brand, contentColor = AppTheme.status.onBrand)
                 ) {
                     Text("Start Cloud Restore")
                 }
@@ -604,7 +605,7 @@ fun SettingsScreen(
         AlertDialog(
             onDismissRequest = { showSetupGuideDialog = false },
             icon = {
-                Icon(Icons.Default.CloudUpload, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(36.dp))
+                Icon(Icons.Outlined.CloudUpload, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(36.dp))
             },
             title = {
                 Text("Cloud sync setup guide", fontWeight = FontWeight.Bold)
@@ -649,7 +650,7 @@ fun SettingsScreen(
             confirmButton = {
                 Button(
                     onClick = { showSetupGuideDialog = false },
-                    colors = ButtonDefaults.buttonColors(containerColor = BrandGreenPrimary)
+                    colors = ButtonDefaults.buttonColors(containerColor = AppTheme.status.brand, contentColor = AppTheme.status.onBrand)
                 ) {
                     Text("Got it")
                 }
@@ -687,7 +688,7 @@ private fun ProfileTabContent(
                         .background(BrandGreenPrimary.copy(alpha = 0.12f)),
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(Icons.Default.Storefront, contentDescription = null, tint = BrandGreenPrimary, modifier = Modifier.size(20.dp))
+                    Icon(Icons.Outlined.Storefront, contentDescription = null, tint = BrandGreenPrimary, modifier = Modifier.size(20.dp))
                 }
                 Spacer(modifier = Modifier.width(10.dp))
                 Column {
@@ -712,7 +713,7 @@ private fun ProfileTabContent(
                 label = "Business Name",
                 placeholder = "e.g. BizTrack Store",
                 singleLine = true,
-                leadingIcon = Icons.Default.Business,
+                leadingIcon = Icons.Outlined.Business,
                 modifier = Modifier.fillMaxWidth()
             )
 
@@ -722,7 +723,7 @@ private fun ProfileTabContent(
                 label = "Tagline / Slogan",
                 placeholder = "e.g. Quality you can trust",
                 singleLine = true,
-                leadingIcon = Icons.Default.FormatQuote,
+                leadingIcon = Icons.Outlined.FormatQuote,
                 modifier = Modifier.fillMaxWidth()
             )
 
@@ -737,7 +738,7 @@ private fun ProfileTabContent(
                     placeholder = "024 000 0000",
                     singleLine = true,
                     keyboardType = KeyboardType.Phone,
-                    leadingIcon = Icons.Default.Phone,
+                    leadingIcon = Icons.Outlined.Phone,
                     modifier = Modifier.weight(1.5f)
                 )
 
@@ -758,7 +759,7 @@ private fun ProfileTabContent(
                 placeholder = "e.g. MTN MoMo: 0244XXXXXX (BizTrack Store)",
                 supportingText = "Included automatically in customer receipts & debt reminders",
                 singleLine = false,
-                leadingIcon = Icons.Default.Payment,
+                leadingIcon = Icons.Outlined.Payment,
                 fieldModifier = Modifier.testTag("momo_details_input")
             )
         }
@@ -820,7 +821,7 @@ private fun BackupTabContent(
                             .background(MaterialTheme.colorScheme.primaryContainer),
                         contentAlignment = Alignment.Center
                     ) {
-                        Icon(Icons.Default.CloudSync, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+                        Icon(Icons.Outlined.CloudSync, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
                     }
                     Spacer(modifier = Modifier.width(10.dp))
                     Column {
@@ -844,13 +845,13 @@ private fun BackupTabContent(
                         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
                         modifier = Modifier.height(28.dp)
                     ) {
-                        Icon(Icons.Default.HelpOutline, contentDescription = null, modifier = Modifier.size(12.dp))
+                        Icon(Icons.Outlined.HelpOutline, contentDescription = null, modifier = Modifier.size(12.dp))
                         Spacer(modifier = Modifier.width(4.dp))
                         Text("Guide", style = MaterialTheme.typography.labelSmall)
                     }
                     IconButton(onClick = { expandedCloudCard = !expandedCloudCard }) {
                         Icon(
-                            imageVector = if (expandedCloudCard) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                            imageVector = if (expandedCloudCard) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
                             contentDescription = null
                         )
                     }
@@ -869,7 +870,7 @@ private fun BackupTabContent(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Icon(
-                            Icons.Default.CloudDone,
+                            Icons.Outlined.CloudDone,
                             contentDescription = null,
                             tint = if (settings.cloudSyncUrl.isNotBlank()) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(20.dp)
@@ -900,7 +901,7 @@ private fun BackupTabContent(
                     onValueChange = onCloudSyncUrlChange,
                     label = "Sync endpoint URL",
                     placeholder = "https://yourdomain.com/api/sync.php",
-                    leadingIcon = Icons.Default.Language,
+                    leadingIcon = Icons.Outlined.Language,
                     singleLine = true,
                     fieldModifier = Modifier.testTag("cloud_sync_url_input")
                 )
@@ -910,11 +911,11 @@ private fun BackupTabContent(
                     onValueChange = onCloudSyncSecretKeyChange,
                     label = "Secret API Key (X-Api-Key)",
                     placeholder = "Matches \$API_SECRET_KEY in sync.php",
-                    leadingIcon = Icons.Default.VpnKey,
+                    leadingIcon = Icons.Outlined.VpnKey,
                     trailing = {
                         IconButton(onClick = onToggleShowSecretKey) {
                             Icon(
-                                imageVector = if (showSecretKey) Icons.Default.VisibilityOff else Icons.Default.Visibility,
+                                imageVector = if (showSecretKey) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility,
                                 contentDescription = if (showSecretKey) "Hide key" else "Show key"
                             )
                         }
@@ -936,7 +937,7 @@ private fun BackupTabContent(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Icon(
-                                imageVector = if (success) Icons.Default.CheckCircle else Icons.Default.Error,
+                                imageVector = if (success) Icons.Outlined.CheckCircle else Icons.Outlined.Error,
                                 contentDescription = null,
                                 tint = if (success) FarmGreen else DebtRed,
                                 modifier = Modifier.size(16.dp)
@@ -967,7 +968,7 @@ private fun BackupTabContent(
                             Spacer(modifier = Modifier.width(6.dp))
                             Text("Testing...", style = MaterialTheme.typography.labelSmall)
                         } else {
-                            Icon(Icons.Default.WifiTethering, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Icon(Icons.Outlined.WifiTethering, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(6.dp))
                             Text("Test API", style = MaterialTheme.typography.labelSmall)
                         }
@@ -977,7 +978,7 @@ private fun BackupTabContent(
                         onClick = onSyncToCloud,
                         enabled = !isCloudSyncing && cloudSyncUrl.isNotBlank(),
                         shape = RoundedCornerShape(10.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
+                        colors = ButtonDefaults.buttonColors(containerColor = AppTheme.status.brand, contentColor = AppTheme.status.onBrand),
                         modifier = Modifier.weight(1.3f)
                     ) {
                         if (isCloudSyncing) {
@@ -985,7 +986,7 @@ private fun BackupTabContent(
                             Spacer(modifier = Modifier.width(6.dp))
                             Text("Syncing...", color = MaterialTheme.colorScheme.onPrimary, style = MaterialTheme.typography.labelSmall)
                         } else {
-                            Icon(Icons.Default.CloudUpload, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Icon(Icons.Outlined.CloudUpload, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(6.dp))
                             Text("Sync to Cloud", style = MaterialTheme.typography.labelSmall)
                         }
@@ -998,7 +999,7 @@ private fun BackupTabContent(
                     shape = RoundedCornerShape(10.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Icon(Icons.Default.CloudDownload, contentDescription = null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.primary)
+                    Icon(Icons.Outlined.CloudDownload, contentDescription = null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.primary)
                     Spacer(modifier = Modifier.width(8.dp))
                     Text("Restore Database from Cloud MySQL", color = MaterialTheme.colorScheme.primary)
                 }
@@ -1029,7 +1030,7 @@ private fun BackupTabContent(
                             .background(BrandGreenPrimary.copy(alpha = 0.12f)),
                         contentAlignment = Alignment.Center
                     ) {
-                        Icon(Icons.Default.Backup, contentDescription = null, tint = BrandGreenPrimary, modifier = Modifier.size(20.dp))
+                        Icon(Icons.Outlined.Backup, contentDescription = null, tint = BrandGreenPrimary, modifier = Modifier.size(20.dp))
                     }
                     Spacer(modifier = Modifier.width(10.dp))
                     Column {
@@ -1088,7 +1089,7 @@ private fun BackupTabContent(
                                 color = FarmGreen
                             )
                         }
-                        Icon(Icons.Default.VerifiedUser, contentDescription = null, tint = FarmGreen, modifier = Modifier.size(22.dp))
+                        Icon(Icons.Outlined.VerifiedUser, contentDescription = null, tint = FarmGreen, modifier = Modifier.size(22.dp))
                     }
                 }
 
@@ -1105,14 +1106,14 @@ private fun BackupTabContent(
                             .height(46.dp)
                             .testTag("manual_backup_now_button"),
                         shape = RoundedCornerShape(12.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = BrandGreenPrimary)
+                        colors = ButtonDefaults.buttonColors(containerColor = AppTheme.status.brand, contentColor = AppTheme.status.onBrand)
                     ) {
                         if (isBackingUp) {
                             CircularProgressIndicator(modifier = Modifier.size(16.dp), color = MaterialTheme.colorScheme.onPrimary, strokeWidth = 2.dp)
                             Spacer(modifier = Modifier.width(6.dp))
                             Text("Saving...", style = MaterialTheme.typography.labelMedium)
                         } else {
-                            Icon(Icons.Default.SaveAlt, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Icon(Icons.Outlined.SaveAlt, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(6.dp))
                             Text("Backup Now", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelLarge)
                         }
@@ -1127,7 +1128,7 @@ private fun BackupTabContent(
                             .testTag("restore_from_file_button"),
                         shape = RoundedCornerShape(12.dp)
                     ) {
-                        Icon(Icons.Default.FileUpload, contentDescription = null, tint = BrandGreenPrimary, modifier = Modifier.size(16.dp))
+                        Icon(Icons.Outlined.FileUpload, contentDescription = null, tint = BrandGreenPrimary, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(6.dp))
                         Text("Restore File", color = BrandGreenPrimary, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelLarge)
                     }
@@ -1162,7 +1163,7 @@ private fun BackupTabContent(
                                         modifier = Modifier.weight(1f),
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
-                                        Icon(Icons.Default.Description, contentDescription = null, tint = BrandGreenPrimary, modifier = Modifier.size(20.dp))
+                                        Icon(Icons.Outlined.Description, contentDescription = null, tint = BrandGreenPrimary, modifier = Modifier.size(20.dp))
                                         Spacer(modifier = Modifier.width(8.dp))
                                         Column {
                                             Text(
@@ -1190,7 +1191,7 @@ private fun BackupTabContent(
                                             },
                                             modifier = Modifier.size(28.dp)
                                         ) {
-                                            Icon(Icons.Default.Share, contentDescription = "Share", tint = BrandGreenPrimary, modifier = Modifier.size(15.dp))
+                                            Icon(Icons.Outlined.Share, contentDescription = "Share", tint = BrandGreenPrimary, modifier = Modifier.size(15.dp))
                                         }
 
                                         Button(
@@ -1257,7 +1258,7 @@ private fun SmsTabContent(
                             .background(BrandGreenPrimary.copy(alpha = 0.12f)),
                         contentAlignment = Alignment.Center
                     ) {
-                        Icon(Icons.Default.Sms, contentDescription = null, tint = BrandGreenPrimary, modifier = Modifier.size(20.dp))
+                        Icon(Icons.Outlined.Sms, contentDescription = null, tint = BrandGreenPrimary, modifier = Modifier.size(20.dp))
                     }
                     Spacer(modifier = Modifier.width(10.dp))
                     Column {
@@ -1283,7 +1284,7 @@ private fun SmsTabContent(
                 ) {
                     Text("Portal", style = MaterialTheme.typography.labelSmall)
                     Spacer(modifier = Modifier.width(4.dp))
-                    Icon(Icons.Default.OpenInNew, contentDescription = null, modifier = Modifier.size(12.dp))
+                    Icon(Icons.Outlined.OpenInNew, contentDescription = null, modifier = Modifier.size(12.dp))
                 }
             }
 
@@ -1299,7 +1300,7 @@ private fun SmsTabContent(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Icon(
-                        imageVector = if (isConfigured) Icons.Default.CheckCircle else Icons.Default.Info,
+                        imageVector = if (isConfigured) Icons.Outlined.CheckCircle else Icons.Outlined.Info,
                         contentDescription = null,
                         tint = if (isConfigured) FarmGreen else AppTheme.status.warning,
                         modifier = Modifier.size(16.dp)
@@ -1325,7 +1326,7 @@ private fun SmsTabContent(
                 trailing = {
                     IconButton(onClick = onToggleShowApiKey) {
                         Icon(
-                            imageVector = if (showApiKey) Icons.Default.VisibilityOff else Icons.Default.Visibility,
+                            imageVector = if (showApiKey) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility,
                             contentDescription = if (showApiKey) "Hide API Key" else "Show API Key"
                         )
                     }
@@ -1352,7 +1353,7 @@ private fun SmsTabContent(
                             Spacer(modifier = Modifier.width(4.dp))
                             Text("Checking...", style = MaterialTheme.typography.labelSmall)
                         } else {
-                            Icon(Icons.Default.AccountBalanceWallet, contentDescription = null, modifier = Modifier.size(14.dp))
+                            Icon(Icons.Outlined.AccountBalanceWallet, contentDescription = null, modifier = Modifier.size(14.dp))
                             Spacer(modifier = Modifier.width(4.dp))
                             Text("Verify Key & Balance", style = MaterialTheme.typography.labelSmall)
                         }
@@ -1456,12 +1457,12 @@ private fun SmsTabContent(
                         .height(52.dp)
                         .testTag("send_test_sms_button"),
                     shape = RoundedCornerShape(12.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = BrandGreenPrimary)
+                    colors = ButtonDefaults.buttonColors(containerColor = AppTheme.status.brand, contentColor = AppTheme.status.onBrand)
                 ) {
                     if (isTestingSms) {
                         CircularProgressIndicator(modifier = Modifier.size(18.dp), color = MaterialTheme.colorScheme.onPrimary, strokeWidth = 2.dp)
                     } else {
-                        Icon(Icons.Default.Send, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Icon(Icons.Outlined.Send, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(4.dp))
                         Text("Test")
                     }
@@ -1479,7 +1480,7 @@ private fun SmsTabContent(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Icon(
-                            imageVector = if (success) Icons.Default.CheckCircle else Icons.Default.Error,
+                            imageVector = if (success) Icons.Outlined.CheckCircle else Icons.Outlined.Error,
                             contentDescription = null,
                             tint = if (success) FarmGreen else DebtRed,
                             modifier = Modifier.size(16.dp)

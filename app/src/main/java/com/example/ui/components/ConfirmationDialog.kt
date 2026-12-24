@@ -5,8 +5,8 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.Warning
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -26,7 +26,7 @@ fun ConfirmationDialog(
     confirmButtonText: String = "Confirm",
     cancelButtonText: String = "Cancel",
     isDestructive: Boolean = true,
-    icon: ImageVector = if (isDestructive) Icons.Default.Warning else Icons.Default.CheckCircle,
+    icon: ImageVector = if (isDestructive) Icons.Outlined.Warning else Icons.Outlined.CheckCircle,
     onConfirm: () -> Unit,
     onDismiss: () -> Unit
 ) {

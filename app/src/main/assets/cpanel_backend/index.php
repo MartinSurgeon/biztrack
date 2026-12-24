@@ -82,11 +82,10 @@ function money($amount): string {
     return e($currency) . ' ' . number_format((float)$amount, 2);
 }
 
-/** Money for KPI cards: a smaller currency symbol that may wrap above the number on narrow cards.
- *  Hidden as dots until the viewer chooses to show amounts (see figuresToggle). */
+/** Money on the colour cards. Hidden as dots until the viewer chooses to show amounts (see figuresToggle). */
 function kpiMoney($amount): string {
     global $currency;
-    return '<span class="kpi-cur">' . e($currency) . '</span> <span class="kpi-num">'
+    return e($currency) . ' <span class="kpi-num">'
         . '<span class="fig">' . number_format((float)$amount, 2) . '</span>'
         . '<span class="fig-mask"><span aria-hidden="true">•••••</span><span class="sr-only">hidden</span></span></span>';
 }
@@ -110,18 +109,17 @@ function figuresToggle(bool $compact = false): string {
         . '<span class="fig">' . icon('eyeOff', 'ic-sm') . ' Hide amounts</span></button>';
 }
 
-/** Soft contour waves for a figure card's corner, tinted by the card's --pat colour (decorative). */
-function kpiPattern(): string {
-    static $svg = null;
-    if ($svg === null) {
-        $paths = '';
-        for ($i = 0; $i < 8; $i++) {
-            $y = -8 + $i * 16; $a = 9 + $i * 1.1;
-            $paths .= sprintf('<path d="M72 %.1f C110 %.1f 144 %.1f 180 %.1f S228 %.1f 250 %.1f"/>', $y + $a, $y - $a, $y + $a * 1.6, $y, $y - $a * 0.7, $y - $a * 0.2);
-        }
-        $svg = '<svg class="kpi-pattern" viewBox="0 0 240 140" preserveAspectRatio="xMaxYMin slice" aria-hidden="true" focusable="false">' . $paths . '</svg>';
-    }
-    return $svg;
+/**
+ * One of the app's colour cards ('violet', 'orange' or 'green'). $facts is [label => html] along the bottom, the second
+ * in the right corner. With $href the whole card opens that page: the title is the link, stretched over the card, so
+ * the $eye button (shows or hides every amount) isn't inside a link.
+ */
+function figureCard(string $skin, string $title, $amount, array $facts, string $href = '', bool $eye = false): string {
+    $rows = '';
+    foreach ($facts as $label => $html) $rows .= '<div><dt>' . e($label) . '</dt><dd>' . $html . '</dd></div>';
+    $head = $href !== '' ? '<a class="fig-link" href="' . e($href) . '">' . e($title) . icon('chevronRight', 'ic-sm') . '</a>' : e($title);
+    return '<div class="fig-card ' . $skin . ($href !== '' ? ' link' : '') . '"><div class="fig-head">' . $head . ($eye ? figuresToggle(true) : '') . '</div>'
+        . '<div class="kpi">' . kpiMoney($amount) . '</div><dl class="fig-facts">' . $rows . '</dl></div>';
 }
 
 function fmtDate($ms, string $format = 'd M Y, H:i'): string {
@@ -183,8 +181,7 @@ function receiptHead(array $s, array $look): string {
 }
 
 function avatarTone(string $name): string {
-    $tones = ['primary', 'success', 'warning', 'info', 'danger'];
-    return $tones[abs(crc32($name)) % count($tones)];
+    return 'a' . (abs(crc32($name)) % 3); // violet, orange or green; see .bg-tone-a0 to a2
 }
 
 function csrfField(): string {
@@ -195,19 +192,30 @@ function jsonAttr($data): string {
     return e(json_encode($data, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT));
 }
 
+/** Ring colour of a product, by category: the same as categoryColor() in the app. */
+function categoryColor(string $category): string {
+    $known = [
+        'FOOD_DRINKS' => '#4b8dff', 'GROCERIES' => '#f0a020', 'ELECTRONICS' => '#ff7a4d', 'HOME_HARDWARE' => '#ff7a4d', 'SERVICES' => '#7c62f5',
+        'FASHION' => '#e0669a', 'HEALTH_BEAUTY' => '#e0669a', 'AGRICULTURE' => '#2fb583', 'GENERAL' => '#7c62f5', 'OTHER' => '#7c62f5',
+    ];
+    if (isset($known[$category])) return $known[$category];
+    if (preg_match('/EGG|BROILER|SASSO/', $category)) return '#2fb583'; // products from the first, poultry-only version
+    $any = ['#7c62f5', '#4b8dff', '#2fb583', '#f0a020', '#ff7a4d', '#e0669a'];
+    return $any[abs(crc32(mb_strtolower($category))) % count($any)];
+}
+
 /**
- * Product image with a coloured ring (same look as the app): the uploaded photo, or the
- * first letter on a tinted tile. If the photo fails to load, the letter underneath shows.
+ * Round product image in a coloured ring (same look as the app): the uploaded photo, or the
+ * first letter on a tint of the ring. If the photo fails to load, the letter underneath shows.
  */
 function productThumb(array $p, int $size = 44): string {
-    $tone = avatarTone((string)($p['category'] ?? ''));
     $letter = e(mb_strtoupper(mb_substr(trim((string)($p['name'] ?? '?')), 0, 1)) ?: '?');
     $url = (string)($p['imageUrl'] ?? '');
     $img = preg_match('#^https?://#i', $url)
         ? '<img src="' . e($url) . '" alt="" loading="lazy" onerror="this.remove()">'
         : '';
-    return '<span class="thumb ring-' . $tone . '" style="width:' . $size . 'px;height:' . $size . 'px">'
-        . '<span class="thumb-in bg-tone-' . $tone . '">' . $letter . $img . '</span></span>';
+    return '<span class="thumb" style="--tc:' . categoryColor((string)($p['category'] ?? '')) . ';width:' . $size . 'px;height:' . $size . 'px">'
+        . '<span class="thumb-in">' . $letter . $img . '</span></span>';
 }
 
 /** Inline Lucide-style icons (stroke based, inherit currentColor). */
@@ -221,7 +229,7 @@ function icon(string $name, string $class = 'ic'): string {
         'users' => '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>',
         'wallet' => '<path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/>',
         'history' => '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5M12 7v5l4 2"/>',
-        'settings' => '<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>',
+        'settings' => '<path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/>',
         'logout' => '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>',
         'search' => '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
         'chart' => '<path d="M3 3v18h18"/><path d="M8 17V11M13 17V7M18 17v-4"/>',
@@ -243,6 +251,7 @@ function icon(string $name, string $class = 'ic'): string {
         'chat' => '<path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/>',
         'phone' => '<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/>',
         'store' => '<path d="m2 7 4.41-4.41A2 2 0 0 1 7.83 2h8.34a2 2 0 0 1 1.42.59L22 7"/><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8M15 22v-4a2 2 0 0 0-2-2h-2a2 2 0 0 0-2 2v4M2 7h20M22 7v3a2 2 0 0 1-2 2 2.7 2.7 0 0 1-2-1 2.7 2.7 0 0 1-4 0 2.7 2.7 0 0 1-4 0 2.7 2.7 0 0 1-4 0 2.7 2.7 0 0 1-2 1 2 2 0 0 1-2-2V7"/>',
+        'collect' => '<path d="M12 4v13M6 11l6 6 6-6M4 21h16"/>',
         'cart' => '<circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/>',
         'arrowRight' => '<path d="M5 12h14M12 5l7 7-7 7"/>',
         'chevronLeft' => '<path d="m15 18-6-6 6-6"/>',
@@ -278,41 +287,42 @@ function renderHead(string $title): void { ?>
 </script>
 <script src="https://cdn.tailwindcss.com/3.4.16"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
   /* ---------- Design tokens (WCAG AA for every text/background pair) ---------- */
-  /* Same palette as the app (ui/theme/Color.kt): petrol blue, cool neutrals, marigold for money still owed. */
+  /* Same palette as the app (ui/theme/Color.kt): violet from the app icon, orange for money owed, green for money in.
+     --brand fills buttons and the current page in both modes; --primary is for text, icons and outlines. */
   :root, [data-theme="light"] {
-    --bg: #edf2f3; --surface: #ffffff; --surface-2: #edf2f3; --surface-3: #dce5e7;
-    --border: #dce5e7; --border-strong: #c3d0d3;
-    --text: #0e1c20; --muted: #4a5c61; --subtle: #586b70;
-    --primary: #0f5563; --primary-hover: #0a3a44; --on-primary: #ffffff; --primary-soft: #ddeef1; --on-primary-soft: #0a3a44;
-    --hero: #0f5563; --on-hero: #ffffff; --hero-owed: #f6b93b;
-    --success: #15803d; --success-soft: #dcfce7; --on-success-soft: #14532d;
-    --warning: #b45309; --warning-soft: #fef3c7; --on-warning-soft: #78350f;
-    --danger: #dc2626; --danger-hover: #b91c1c; --danger-soft: #fee2e2; --on-danger-soft: #7f1d1d;
-    --info: #1d4ed8; --info-soft: #dbeafe; --on-info-soft: #1e3a8a;
-    --ring: rgba(15, 85, 99, .3); --chart-bar: #2a8a9b; --chart-line: #d9541e;
-    --shadow: 0 1px 2px rgba(14, 58, 68, .08), 0 2px 8px rgba(14, 58, 68, .06);
-    --shadow-lg: 0 10px 40px rgba(14, 58, 68, .2);
+    --bg: #f4f3fa; --surface: #ffffff; --surface-2: #f4f3fa; --surface-3: #e8e5f3;
+    --border: #e8e5f3; --border-strong: #d5d0e6;
+    --text: #17132b; --muted: #5f5a75; --subtle: #69647f;
+    --primary: #4b32c9; --brand: #4b32c9; --brand-hover: #3a22b0; --on-brand: #ffffff; --primary-soft: #dfd8ff; --on-primary-soft: #3a22b0;
+    --success: #0b7a55; --success-soft: #cdeedd; --on-success-soft: #075238;
+    --warning: #8f5300; --warning-soft: #ffe9c9; --on-warning-soft: #5e3500;
+    --danger: #b3380f; --danger-hover: #8d2c07; --danger-soft: #ffdccf; --on-danger-soft: #8d2c07;
+    --info: #1f5fd0; --info-soft: #dbe7ff; --on-info-soft: #123a86;
+    --ring: rgba(75, 50, 201, .22); --chart-bar: #cfc6fb; --chart-today: #4b32c9; --chart-line: #d9541e;
+    --shadow-lg: 0 14px 44px rgba(35, 22, 99, .2);
+    /* Fine paper-like grain over the light background and the white cards, so the two blend. */
+    --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .16 0 0 0 0 .12 0 0 0 0 .36 0 0 0 .32 -.125'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
   }
   [data-theme="dark"] {
-    --bg: #0b1417; --surface: #142024; --surface-2: #1f2f34; --surface-3: #35474c;
-    --border: #273a3f; --border-strong: #35474c;
-    --text: #f6f9f9; --muted: #9db1b6; --subtle: #9db1b6;
-    --primary: #6cc5d3; --primary-hover: #93d8e3; --on-primary: #06262c; --primary-soft: #123f4a; --on-primary-soft: #d0edf2;
-    --hero: #123f4a; --on-hero: #d0edf2; --hero-owed: #f6b93b;
-    --success: #4ade80; --success-soft: #0b2e1a; --on-success-soft: #bbf7d0;
-    --warning: #fbbf24; --warning-soft: #3a2306; --on-warning-soft: #fde68a;
-    --danger: #f87171; --danger-hover: #fca5a5; --danger-soft: #3b1212; --on-danger-soft: #fecaca;
-    --info: #60a5fa; --info-soft: #172554; --on-info-soft: #bfdbfe;
-    --ring: rgba(108, 197, 211, .4); --chart-bar: #2a8a9b; --chart-line: #e8743f;
-    --shadow: 0 0 0 1px var(--border);
+    --bg: #100d1d; --surface: #1c182e; --surface-2: #28223f; --surface-3: #3d3659;
+    --border: #28223f; --border-strong: #3d3659;
+    --text: #f6f4ff; --muted: #a39dbd; --subtle: #a39dbd;
+    --primary: #a898ff; --brand: #4b32c9; --brand-hover: #5a3fe0; --on-brand: #ffffff; --primary-soft: #2e2460; --on-primary-soft: #dfd8ff;
+    --success: #55d6a2; --success-soft: #12382b; --on-success-soft: #b5f0d6;
+    --warning: #ffc46b; --warning-soft: #36260f; --on-warning-soft: #ffd592;
+    --danger: #ffa07d; --danger-hover: #ffb79c; --danger-soft: #43200f; --on-danger-soft: #ffd3c2;
+    --info: #8db8ff; --info-soft: #16274a; --on-info-soft: #cfe0ff;
+    --ring: rgba(168, 152, 255, .35); --chart-bar: #3a3066; --chart-today: #8d79ff; --chart-line: #ff9166;
     --shadow-lg: 0 0 0 1px var(--border-strong), 0 20px 50px rgba(0,0,0,.6);
+    --grain: none;
   }
-  html { background: var(--bg); }
-  body { font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; background: var(--bg); color: var(--text);
-         -webkit-font-smoothing: antialiased; font-feature-settings: 'cv11', 'ss01'; }
+  html { background: var(--bg) var(--grain); }
+  body, button, input, select, textarea { word-spacing: .07em; } /* this typeface has a very narrow space */
+  body { font-family: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; color: var(--text);
+         -webkit-font-smoothing: antialiased; }
   .tnum { font-variant-numeric: tabular-nums; }
   .ic { width: 20px; height: 20px; flex-shrink: 0; }
   .ic-sm { width: 16px; height: 16px; flex-shrink: 0; }
@@ -322,19 +332,19 @@ function renderHead(string $title): void { ?>
   :focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; border-radius: 8px; }
 
   /* ---------- Surfaces ---------- */
-  .card { background: var(--surface); border-radius: 18px; box-shadow: var(--shadow); }
+  .card { background: var(--surface) var(--grain); border-radius: 22px; }
   .card-pad { padding: 20px; }
   @media (min-width: 1024px) { .card-pad { padding: 24px; } }
   .divider { border-top: 1px solid var(--border); }
   .soft { background: var(--surface-2); border-radius: 14px; }
 
   /* ---------- Typography ---------- */
-  .page-title { font-size: 28px; line-height: 1.15; font-weight: 800; letter-spacing: -.025em; }
-  @media (min-width: 1024px) { .page-title { font-size: 32px; } }
+  .page-title { font-size: 25px; line-height: 1.2; font-weight: 700; letter-spacing: -.025em; }
+  @media (min-width: 1024px) { .page-title { font-size: 28px; } }
   .section-title { font-size: 17px; font-weight: 700; letter-spacing: -.01em; }
   .label { display: block; font-size: 13px; font-weight: 600; margin: 0 0 6px 2px; color: var(--text); }
   .hint { font-size: 12px; color: var(--muted); margin: 6px 0 0 2px; }
-  .caption { font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+  .caption { font-size: 13px; font-weight: 600; color: var(--muted); }
 
   /* ---------- Buttons ---------- */
   .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 44px; padding: 0 18px;
@@ -344,15 +354,16 @@ function renderHead(string $title): void { ?>
   .btn:disabled { opacity: .45; cursor: not-allowed; transform: none; }
   .btn-sm { height: 36px; padding: 0 12px; border-radius: 12px; font-size: 13px; }
   .btn-lg { height: 52px; padding: 0 22px; border-radius: 16px; font-size: 15px; }
-  .btn-primary { background: var(--primary); color: var(--on-primary); }
-  .btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
-  .btn-secondary { background: var(--surface-2); color: var(--text); box-shadow: inset 0 0 0 1px var(--border-strong); }
-  .btn-secondary:hover:not(:disabled) { background: var(--surface-3); }
+  .btn-primary { background: var(--brand); color: var(--on-brand); }
+  .btn-primary:hover:not(:disabled) { background: var(--brand-hover); }
+  .btn-secondary { background: var(--surface); color: var(--text); }
+  .card .btn-secondary, .modal-panel .btn-secondary { background: var(--surface-2); }
+  .btn-secondary:hover:not(:disabled), .card .btn-secondary:hover:not(:disabled), .modal-panel .btn-secondary:hover:not(:disabled) { background: var(--surface-3); }
   .btn-danger { background: var(--danger); color: #fff; }
-  [data-theme="dark"] .btn-danger { color: #450a0a; }
+  [data-theme="dark"] .btn-danger { color: #2e0f00; }
   .btn-danger:hover:not(:disabled) { background: var(--danger-hover); }
   .btn-success { background: var(--success); color: #fff; }
-  [data-theme="dark"] .btn-success { color: #052e16; }
+  [data-theme="dark"] .btn-success { color: #04281a; }
   .btn-ghost { background: transparent; color: var(--muted); }
   .btn-ghost:hover { background: var(--surface-2); color: var(--text); }
   .icon-btn { width: 36px; height: 36px; padding: 0; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center;
@@ -370,27 +381,27 @@ function renderHead(string $title): void { ?>
   textarea.input { height: auto; padding: 12px 14px; min-height: 84px; }
   .input::placeholder { color: var(--subtle); }
   .input:focus { outline: none; background: var(--surface); border-color: var(--primary); box-shadow: 0 0 0 4px var(--ring); }
-  select.input { appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2371717a' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  select.input { appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23807a99' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
                  background-repeat: no-repeat; background-position: right 14px center; padding-right: 40px; }
+  [data-filters] > select.input { background-color: var(--surface); border-radius: 16px; height: 48px; }
   .input-icon { position: relative; }
   .input-icon > svg { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--subtle); pointer-events: none; }
   .input-icon > .input { padding-left: 42px; }
-  .search .input { background: var(--surface); box-shadow: var(--shadow); }
+  .search .input { background: var(--surface) var(--grain); border-radius: 16px; height: 48px; }
   .input-lg { height: 56px; font-size: 22px; font-weight: 700; }
 
   /* ---------- Segmented control & chips ---------- */
-  .seg { display: inline-flex; padding: 3px; gap: 3px; border-radius: 14px; background: var(--surface-3); }
-  [data-theme="dark"] .seg { background: var(--surface); box-shadow: 0 0 0 1px var(--border); }
-  .seg > button, .seg > label { height: 34px; padding: 0 14px; border-radius: 11px; font-size: 13px; font-weight: 500; color: var(--muted);
+  .seg { display: inline-flex; padding: 4px; gap: 2px; border-radius: 16px; background: var(--surface) var(--grain); box-shadow: inset 0 0 0 1px var(--border); }
+  .seg > button, .seg > label { height: 38px; padding: 0 14px; border-radius: 12px; font-size: 13px; font-weight: 600; color: var(--muted);
                  display: inline-flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer; transition: background .15s, color .15s; flex: 1; white-space: nowrap; }
-  .seg > button[aria-pressed="true"], .seg > label:has(input:checked) { background: var(--surface); color: var(--text); font-weight: 600; box-shadow: 0 1px 3px rgba(0,0,0,.1); }
-  [data-theme="dark"] .seg > button[aria-pressed="true"], [data-theme="dark"] .seg > label:has(input:checked) { background: var(--surface-2); }
+  .seg > button[aria-pressed="true"], .seg > label:has(input:checked) { background: var(--brand); color: var(--on-brand); }
+  .seg > button[aria-pressed="true"] .subtle, .seg > label:has(input:checked) .subtle { color: inherit; }
   .seg input { position: absolute; opacity: 0; pointer-events: none; }
-  .chip { height: 36px; padding: 0 14px; border-radius: 999px; font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px;
+  .chip { height: 36px; padding: 0 14px; border-radius: 12px; font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px;
           background: var(--surface); color: var(--text); border: 1px solid var(--border); white-space: nowrap; cursor: pointer; transition: all .15s; }
   .chip:hover { border-color: var(--border-strong); }
-  .chip[aria-pressed="true"] { background: var(--primary-soft); color: var(--on-primary-soft); border-color: var(--primary); }
-  .chip .count { font-weight: 500; opacity: .7; }
+  .chip[aria-pressed="true"] { background: var(--brand); color: var(--on-brand); border-color: var(--brand); }
+  .chip .count { font-weight: 600; }
   .scroll-x { overflow-x: auto; scrollbar-width: none; }
   .scroll-x::-webkit-scrollbar { display: none; }
 
@@ -403,14 +414,15 @@ function renderHead(string $title): void { ?>
   .tone-primary.badge, .bg-tone-primary { background: var(--primary-soft); color: var(--on-primary-soft); }
   .tone-neutral.badge, .bg-tone-neutral { background: var(--surface-2); color: var(--muted); }
   .text-success { color: var(--success); } .text-danger { color: var(--danger); } .text-warning { color: var(--warning); } .text-primary { color: var(--primary); }
-  .avatar { width: 40px; height: 40px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px; flex-shrink: 0; }
+  .avatar { width: 40px; height: 40px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; font-weight: 600; font-size: 14px; flex-shrink: 0; }
+  /* Initials keep the same three pairs in both modes, like the app. */
+  .bg-tone-a0 { background: #dfd8ff; color: #3a22b0; } .bg-tone-a1 { background: #ffdccf; color: #8d2c07; } .bg-tone-a2 { background: #cdeedd; color: #075238; }
   .tile { width: 40px; height: 40px; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
-  /* Product image with ring (matches the app): accent colour at partial opacity, small gap. */
-  .thumb { display: inline-flex; flex-shrink: 0; padding: 2px; border-radius: 14px; border: 2px solid color-mix(in srgb, var(--tc) 45%, transparent); }
-  .thumb-in { position: relative; flex: 1; border-radius: 9px; overflow: hidden; display: flex; align-items: center; justify-content: center; font-weight: 700; }
+  /* Round product image inside a ring in its category's colour (matches the app). */
+  .thumb { display: inline-flex; flex-shrink: 0; padding: 3px; border-radius: 999px; border: 2.5px solid var(--tc, #7c62f5); }
+  .thumb-in { position: relative; flex: 1; border-radius: 999px; overflow: hidden; display: flex; align-items: center; justify-content: center; font-weight: 700;
+              background: color-mix(in srgb, var(--tc, #7c62f5) 20%, var(--surface)); color: var(--text); }
   .thumb-in img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-  .ring-primary { --tc: var(--primary); } .ring-success { --tc: var(--success); } .ring-warning { --tc: var(--warning); }
-  .ring-danger { --tc: var(--danger); } .ring-info { --tc: var(--info); } .ring-neutral { --tc: var(--muted); }
 
   /* ---------- Tables ---------- */
   .table { width: 100%; font-size: 14px; border-collapse: separate; border-spacing: 0; }
@@ -435,11 +447,12 @@ function renderHead(string $title): void { ?>
   }
 
   /* ---------- Navigation ---------- */
-  .sidebar { background: var(--surface); border-right: 1px solid var(--border); }
-  .nav-group { font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--subtle); padding: 18px 12px 6px; }
-  .nav-link { display: flex; align-items: center; gap: 12px; height: 42px; padding: 0 12px; border-radius: 12px; font-size: 14px; font-weight: 500; color: var(--muted); transition: background .12s, color .12s; }
+  .sidebar { background: var(--surface) var(--grain); }
+  .nav-link { display: flex; align-items: center; gap: 12px; height: 42px; margin-bottom: 3px; padding: 0 12px; border-radius: 13px; font-size: 14px; font-weight: 600; color: var(--muted); transition: background .12s, color .12s; }
   .nav-link:hover { background: var(--surface-2); color: var(--text); }
-  .nav-link[aria-current="page"] { background: var(--primary-soft); color: var(--on-primary-soft); font-weight: 600; }
+  .nav-link[aria-current="page"] { background: var(--brand); color: var(--on-brand); }
+  .nav-link .kbd { margin-left: auto; }
+  .nav-link[aria-current="page"] .kbd { color: inherit; border-color: currentColor; }
   .nav-link .pill { margin-left: auto; font-size: 11px; font-weight: 700; min-width: 22px; height: 20px; padding: 0 6px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; }
 
   /* ---------- Overlays ---------- */
@@ -458,14 +471,14 @@ function renderHead(string $title): void { ?>
 
   /* ---------- Chart ---------- */
   /* Bars and the average line share one scale; each bar slot is exactly 1/14 wide so the
-     line's points (at slot centres) sit on the bars. Colours pass the CVD/contrast checks
-     against both card surfaces. */
-  .chart { position: relative; height: 180px; }
+     line's points (at slot centres) sit on the bars. Earlier days are pale, today is solid. */
+  .chart { position: relative; height: 240px; }
   .bars { display: flex; align-items: flex-end; height: 100%; }
   .bar-wrap { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; height: 100%; padding: 0 3px; cursor: default; }
   @media (min-width: 640px) { .bar-wrap { padding: 0 4px; } }
-  .bar { width: 100%; border-radius: 4px 4px 0 0; background: var(--chart-bar); min-height: 3px; transition: opacity .15s; }
+  .bar { width: 100%; border-radius: 9px; background: var(--chart-bar); min-height: 3px; transition: opacity .15s; }
   .chart:has(.bar-wrap.active) .bar-wrap:not(.active) .bar { opacity: .45; }
+  .bar-wrap:last-child .bar { background: var(--chart-today); }
   .avg-line { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
   .avg-line polyline { fill: none; stroke-linejoin: round; stroke-linecap: round; }
   .avg-line .halo { stroke: var(--surface); stroke-width: 6px; }
@@ -473,7 +486,7 @@ function renderHead(string $title): void { ?>
   .avg-dot { position: absolute; width: 10px; height: 10px; margin: 0 0 -5px -5px; border-radius: 999px; background: var(--chart-line); box-shadow: 0 0 0 2px var(--surface); pointer-events: none; }
   .chart-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; color: var(--muted); }
   .chart-legend li { display: flex; align-items: center; gap: 8px; }
-  .swatch-bar { width: 10px; height: 12px; border-radius: 3px 3px 0 0; background: var(--chart-bar); flex-shrink: 0; }
+  .swatch-bar { width: 10px; height: 12px; border-radius: 4px; background: var(--chart-today); flex-shrink: 0; }
   .swatch-line { width: 16px; height: 2px; border-radius: 2px; background: var(--chart-line); flex-shrink: 0; }
   .chart-tip { position: absolute; top: -8px; z-index: 5; min-width: 168px; padding: 10px 12px; border-radius: 12px; background: var(--surface); color: var(--text);
                box-shadow: var(--shadow-lg); font-size: 13px; pointer-events: none; transform: translateY(-100%); }
@@ -481,50 +494,52 @@ function renderHead(string $title): void { ?>
   .chart-tip .tip-row { display: flex; align-items: center; gap: 8px; color: var(--muted); }
   .chart-tip .tip-row b { margin-left: auto; color: var(--text); font-variant-numeric: tabular-nums; padding-left: 12px; }
 
-  /* ---------- KPI cards: column count follows the space available, not the screen ---------- */
-  .kpi-wrap { container-type: inline-size; }
-  .kpi-grid { display: grid; gap: 12px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .kpi-grid > .kpi-hero { grid-column: 1 / -1; }
-  @container (max-width: 479px) { .kpi-grid > .card { padding: 16px; } }
-  @container (min-width: 640px) { .kpi-grid { gap: 16px; grid-template-columns: repeat(4, minmax(0, 1fr)); } }
-  @container (min-width: 1040px) { .kpi-grid { gap: 20px; grid-template-columns: repeat(5, minmax(0, 1fr)); } .kpi-grid > .kpi-hero { grid-column: auto; } }
-  .kpi-card { container-type: inline-size; min-width: 0; position: relative; overflow: hidden; isolation: isolate; }
-  .kpi-pattern { position: absolute; top: 0; right: 0; width: min(100%, 340px); height: 100%; z-index: -1; pointer-events: none; color: var(--pat, var(--primary));
-                 opacity: .2; fill: none; stroke: currentColor; stroke-width: 1.2px; stroke-linecap: round;
-                 -webkit-mask-image: radial-gradient(130% 150% at 100% 0%, #000 15%, rgba(0,0,0,.45) 45%, transparent 75%);
-                         mask-image: radial-gradient(130% 150% at 100% 0%, #000 15%, rgba(0,0,0,.45) 45%, transparent 75%); }
-  [data-theme="dark"] .kpi-pattern { opacity: .28; }
-  .kpi-pattern path { vector-effect: non-scaling-stroke; }
-  /* The one filled card. Re-pointing the tokens keeps its text, icon and eye button readable. */
-  .kpi-card.kpi-hero { background: var(--hero); color: var(--on-hero); --text: var(--on-hero); --muted: color-mix(in srgb, var(--on-hero) 85%, var(--hero)); --pat: var(--on-hero);
-              --primary-soft: color-mix(in srgb, var(--on-hero) 16%, transparent); --on-primary-soft: var(--on-hero); --surface-3: var(--primary-soft); }
-  .kpi-hero :focus-visible { outline-color: var(--on-hero); }
-  /* Paid against owed. While amounts are hidden it is one plain bar, so the split stays private. */
-  .paid-bar { display: flex; gap: 3px; height: 8px; margin-top: 14px; }
-  .paid-bar > span { border-radius: 999px; background: var(--on-hero); min-width: 4px; }
-  .paid-bar > .owed { background: var(--hero-owed); }
-  html:not([data-figures="shown"]) .paid-bar { border-radius: 999px; background: color-mix(in srgb, var(--on-hero) 25%, transparent); }
-  html:not([data-figures="shown"]) .paid-bar > span { display: none; }
-  .pat-primary { --pat: var(--primary); } .pat-info { --pat: var(--info); } .pat-success { --pat: var(--success); } .pat-danger { --pat: var(--danger); }
+  /* ---------- Colour cards: the same three as the app's Home screen, in both modes ---------- */
+  .fig-grid { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
+  @media (min-width: 768px) { .fig-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (min-width: 1180px) { .fig-grid.three { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  @media (min-width: 768px) and (max-width: 1179px) { .fig-grid.three > :first-child { grid-column: 1 / -1; } }
+  .fig-card { --base: #3a22b0; --outer: #5a3fe0; --inner: #7c62f5; --fc-text: #fff; --fc-label: #e2dbff;
+              position: relative; isolation: isolate; overflow: hidden; container-type: inline-size; display: flex; flex-direction: column; min-height: 178px;
+              padding: 20px 22px; border-radius: 26px; background: var(--base); color: var(--fc-text); }
+  .fig-card.orange { --base: #ff7a4d; --outer: #ff9166; --inner: #ffab87; --fc-text: #2e0f00; --fc-label: #4d1c05; }
+  .fig-card.green { --base: #0d6b4b; --outer: #107a56; --inner: #1c9368; --fc-label: #dcf8ec; }
+  .fig-card::before, .fig-card::after { content: ''; position: absolute; z-index: -1; border-radius: 50%; }
+  .fig-card::before { width: 300px; height: 300px; right: -110px; top: -150px; background: var(--outer); }
+  .fig-card::after { width: 210px; height: 210px; right: -90px; top: -105px; background: var(--inner); }
+  .fig-card.link { transition: transform .12s; } .fig-card.link:hover { transform: translateY(-2px); }
+  .fig-card :focus-visible { outline-color: var(--fc-text); }
+  .fig-link { display: inline-flex; align-items: center; gap: 3px; }
+  .fig-link::after { content: ''; position: absolute; inset: 0; border-radius: inherit; }
+  .fig-link:focus-visible { outline: none; } .fig-link:focus-visible::after { border-radius: 26px; outline: 2px solid var(--fc-text); outline-offset: -5px; }
+  .fig-card .kpi-eye { position: relative; z-index: 1; }
+  .fig-head { display: flex; align-items: center; justify-content: space-between; min-height: 24px; font-size: 14px; font-weight: 600; }
+  .fig-card .kpi { font-size: clamp(22px, 10.6cqi, 32px); margin-top: 6px; }
+  .fig-facts { display: flex; justify-content: space-between; gap: 16px; margin-top: auto; padding-top: 14px; }
+  .fig-facts > div:nth-child(2) { text-align: right; }
+  .fig-facts dt { font-size: 12.5px; color: var(--fc-label); white-space: nowrap; }
+  .fig-facts dd { font-size: 15px; font-weight: 700; white-space: nowrap; }
+  .fig-facts > div { min-width: 0; } .fig-facts dd { overflow: hidden; text-overflow: ellipsis; }
+  /* Smaller figures under the cards */
+  .stat-strip { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 20px; }
+  @media (min-width: 900px) { .stat-strip { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+  .stat-strip dd { font-size: 18px; font-weight: 700; letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
   /* Amount masking: data-figures on <html> picks the real or the dotted form. */
   html:not([data-figures="shown"]) .fig { display: none !important; }
   html[data-figures="shown"] .fig-mask { display: none !important; }
   .fig-mask [aria-hidden] { letter-spacing: .06em; }
   .btn > .fig, .btn > .fig-mask, .icon-btn > .fig, .icon-btn > .fig-mask { display: inline-flex; align-items: center; gap: 8px; }
-  .kpi-eye { width: 36px; height: 36px; margin: -6px -6px -6px auto; background: transparent; color: var(--muted); }
-  .kpi-eye:hover { background: var(--surface-2); color: var(--text); }
-  .kpi { font-size: 26px; line-height: 1.15; font-weight: 800; letter-spacing: -.02em; font-variant-numeric: tabular-nums; margin-top: 12px; overflow-wrap: anywhere; }
-  .kpi-card .kpi { font-size: clamp(17px, 12.5cqi, 30px); }
-  .kpi-cur { font-size: .6em; font-weight: 700; letter-spacing: 0; color: var(--muted); white-space: nowrap; }
-  .kpi.text-danger .kpi-cur { color: inherit; }
+  .kpi-eye { width: 40px; height: 40px; margin: -10px -10px -10px auto; background: transparent; color: inherit; }
+  .kpi-eye:hover { background: color-mix(in srgb, currentColor 14%, transparent); }
+  .kpi { line-height: 1.25; font-weight: 700; letter-spacing: -.03em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
   .kpi-num { white-space: nowrap; }
-  .kpi-icon { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 10px; flex-shrink: 0; }
 
   /* ---------- POS ---------- */
-  .product-tile { text-align: left; padding: 14px; border-radius: 18px; background: var(--surface); box-shadow: var(--shadow); transition: transform .08s, box-shadow .15s; position: relative; }
+  .product-tile { text-align: left; padding: 14px; border-radius: 22px; background: var(--surface) var(--grain); transition: transform .08s, box-shadow .15s; position: relative; }
   .product-tile:hover { box-shadow: 0 0 0 2px var(--primary); }
   .product-tile:active { transform: scale(.97); }
-  .product-tile.in-cart { box-shadow: 0 0 0 2px var(--primary); }
+  .product-tile.in-cart { box-shadow: inset 0 0 0 2.5px var(--primary); }
+  .qty-pill { background: var(--brand); color: var(--on-brand); }
   .product-tile[disabled] { opacity: .5; }
   .stepper { display: inline-flex; align-items: center; background: var(--surface-2); border-radius: 12px; padding: 3px; }
   .stepper button { width: 30px; height: 30px; border-radius: 9px; display: inline-flex; align-items: center; justify-content: center; }
@@ -684,10 +699,10 @@ if (!empty($DB_NAME) && !empty($DB_USER)) {
             http_response_code(500);
             header('Content-Type: text/html; charset=utf-8');
             echo '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Database upgrade needed</title>'
-                . '<body style="font:16px/1.55 system-ui,sans-serif;max-width:640px;margin:48px auto;padding:0 16px;color:#0e1c20;background:#edf2f3">'
+                . '<body style="font:16px/1.55 system-ui,sans-serif;max-width:640px;margin:48px auto;padding:0 16px;color:#17132b;background:#f4f3fa">'
                 . '<h1 style="font-size:22px">The database could not be upgraded</h1>'
                 . '<p>BizTrack connected to your database but could not add what the new version needs. Your data has not been changed, and your settings in <code>config.php</code> are fine: you do not need to run setup again.</p>'
-                . '<p style="background:#fff;border:1px solid #e4e4e7;border-radius:12px;padding:12px 14px"><strong>Reason:</strong> ' . htmlspecialchars($e->getMessage(), ENT_QUOTES, 'UTF-8') . '</p>'
+                . '<p style="background:#fff;border:1px solid #e8e5f3;border-radius:16px;padding:12px 14px"><strong>Reason:</strong> ' . htmlspecialchars($e->getMessage(), ENT_QUOTES, 'UTF-8') . '</p>'
                 . '<p>Fix the reason above, then reload this page. The upgrade runs again automatically.</p></body>';
             exit;
         }
@@ -1325,7 +1340,7 @@ $nav = [
         ['dashboard', 'Dashboard', 'home', null],
     ],
     'Sell' => [
-        ['new_sale', 'New sale', 'plus', null],
+        ['new_sale', 'New sale', 'cart', null],
         ['sales', 'Sales', 'receipt', null],
     ],
     'Manage' => [
@@ -1333,7 +1348,7 @@ $nav = [
         ['customers', 'Customers', 'users', $debtorsCount > 0 ? [$debtorsCount, 'danger', 'owing'] : null],
     ],
     'Records' => [
-        ['payments', 'Payments', 'wallet', null],
+        ['payments', 'Payments', 'collect', null],
         ['inventory_logs', 'Stock history', 'history', null],
         ['category_sales', 'Category sales', 'chart', null],
     ],
@@ -1374,9 +1389,9 @@ function noMatchRow(int $cols): string {
 
 <!-- ===================== SIDEBAR ===================== -->
 <div id="navScrim" class="fixed inset-0 z-40 hidden lg:hidden" style="background:rgba(9,9,11,.5)" onclick="toggleNav(false)"></div>
-<aside id="sidebar" class="sidebar fixed inset-y-0 left-0 z-50 w-72 -translate-x-full lg:translate-x-0 transition-transform duration-200 flex flex-col" aria-label="Main navigation">
+<aside id="sidebar" class="sidebar fixed inset-y-0 left-0 z-50 w-64 -translate-x-full lg:translate-x-0 transition-transform duration-200 flex flex-col" aria-label="Main navigation">
     <div class="flex items-center gap-3 px-5 h-20 flex-shrink-0">
-        <div class="avatar bg-tone-<?= avatarTone($settings['businessName']) ?>" style="border-radius:14px"><?= e(initials($settings['businessName'])) ?></div>
+        <div class="avatar bg-tone-<?= avatarTone($settings['businessName']) ?>"><?= e(initials($settings['businessName'])) ?></div>
         <div class="min-w-0">
             <div class="font-bold truncate"><?= e($settings['businessName']) ?></div>
             <div class="text-xs muted truncate"><?= e($settings['businessTagline'] ?: 'Business dashboard') ?></div>
@@ -1384,23 +1399,20 @@ function noMatchRow(int $cols): string {
         <button class="icon-btn ml-auto lg:hidden" onclick="toggleNav(false)" aria-label="Close menu"><?= icon('x', 'ic-sm') ?></button>
     </div>
 
-    <div class="px-4">
-        <a href="index.php?tab=new_sale" class="btn btn-primary w-full"><?= icon('plus', 'ic-sm') ?> New sale <span class="kbd ml-auto" style="border-color:currentColor;color:inherit;opacity:.7">N</span></a>
-    </div>
-
-    <nav class="flex-1 overflow-y-auto px-3 pb-4">
+    <nav class="flex-1 overflow-y-auto px-3.5 pb-4">
         <?php foreach ($nav as $group => $links): ?>
-            <div class="nav-group"><?= e($group) ?></div>
+            <h2 class="sr-only"><?= e($group) ?></h2>
             <?php foreach ($links as [$key, $label, $ic, $pill]): ?>
                 <a href="index.php?tab=<?= $key ?>" class="nav-link" <?= $tab === $key ? 'aria-current="page"' : '' ?>>
                     <?= icon($ic) ?> <?= e($label) ?>
+                    <?php if ($key === 'new_sale'): ?><span class="kbd" title="Keyboard shortcut">N</span><?php endif; ?>
                     <?php if ($pill): ?><span class="pill bg-tone-<?= $pill[1] ?>" title="<?= $pill[0] . ' ' . e($pill[2]) ?>"><?= $pill[0] ?></span><?php endif; ?>
                 </a>
             <?php endforeach; ?>
         <?php endforeach; ?>
     </nav>
 
-    <div class="p-3 divider space-y-1">
+    <div class="px-3.5 py-3">
         <a href="index.php?tab=settings" class="nav-link" <?= $tab === 'settings' ? 'aria-current="page"' : '' ?>><?= icon('settings') ?> Settings</a>
         <button type="button" class="nav-link w-full" onclick="toggleTheme()">
             <span class="theme-dark-only"><?= icon('sun') ?></span><span class="theme-light-only"><?= icon('moon') ?></span>
@@ -1415,7 +1427,7 @@ function noMatchRow(int $cols): string {
 </aside>
 
 <!-- Mobile top bar -->
-<div class="lg:hidden sticky top-0 z-30 flex items-center gap-3 px-4 h-16" style="background:var(--surface);border-bottom:1px solid var(--border)">
+<div class="lg:hidden sticky top-0 z-30 flex items-center gap-3 px-4 h-16" style="background:var(--surface) var(--grain);border-bottom:1px solid var(--border)">
     <button class="icon-btn" onclick="toggleNav(true)" aria-label="Open menu"><?= icon('menu', 'ic-sm') ?></button>
     <div class="font-bold truncate flex-1"><?= e($pageTitles[$tab]) ?></div>
     <?php if ($tab !== 'new_sale'): ?>
@@ -1424,7 +1436,7 @@ function noMatchRow(int $cols): string {
 </div>
 
 <!-- ===================== MAIN ===================== -->
-<main id="main" class="lg:pl-72">
+<main id="main" class="lg:pl-64">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 py-6 lg:py-10">
 
 <?php
@@ -1477,6 +1489,18 @@ if ($tab === 'dashboard'):
     $maxDay = max(1.0, max($series));
     $chartTotal = array_sum($series);
     $monthDelta = $lastMonthToDate > 0 ? (($thisMonth - $lastMonthToDate) / $lastMonthToDate) * 100 : null;
+    // Money received today, for new sales and older debts (same rule as collectedSince() in the app): payments of a
+    // deleted sale don't count, and sales without a customer have no payment record, so theirs is read from the sale.
+    $q = $db->prepare("SELECT
+        (SELECT COALESCE(SUM(amountPaid), 0) FROM sales_orders WHERE timestamp >= ? AND COALESCE(customerId, 0) = 0)
+        + (SELECT COALESCE(SUM(p.amount), 0) FROM payments p LEFT JOIN sales_orders s ON s.id = p.saleOrderId
+           WHERE p.timestamp >= ? AND (COALESCE(p.saleOrderId, 0) = 0
+             OR (s.id IS NOT NULL AND NOT (s.timestamp >= ? AND COALESCE(s.customerId, 0) = 0))))");
+    $q->execute([$todayStartMs, $todayStartMs, $todayStartMs]);
+    $collectedToday = (float)$q->fetchColumn();
+    $largest = $topDebtors[0] ?? null;
+    $owedFacts = ['Customers owing' => $debtorsCount . ' of ' . count($allCustomers)];
+    if ($largest) $owedFacts['Largest'] = e(explode(' ', trim((string)$largest['name']))[0]) . '<span class="fig">, ' . number_format((float)($largest['currentBalance'] ?: $largest['totalDebt']), 2) . '</span>';
     $hour = (int)date('G');
     $greeting = $hour < 12 ? 'Good morning' : ($hour < 17 ? 'Good afternoon' : 'Good evening');
 ?>
@@ -1484,56 +1508,25 @@ if ($tab === 'dashboard'):
             '<a href="index.php?tab=customers&filter=owing" class="btn btn-secondary">' . icon('wallet', 'ic-sm') . ' Collect payment</a>'
             . '<a href="index.php?tab=new_sale" class="btn btn-primary">' . icon('plus', 'ic-sm') . ' New sale</a>'); ?>
 
-        <!-- KPIs -->
-        <section class="kpi-wrap mb-6" aria-label="Key figures"><div class="kpi-grid">
-            <div class="card card-pad kpi-card kpi-hero pat-primary">
-                <?= kpiPattern() ?>
-                <div class="flex items-center gap-2 muted text-sm font-medium"><span class="kpi-icon bg-tone-primary"><?= icon('chart', 'ic-sm') ?></span> Total sales<?= figuresToggle(true) ?></div>
-                <div class="kpi"><?= kpiMoney($totalSalesSum) ?></div>
-                <div class="text-sm muted mt-1"><?= number_format($totalSalesCount) ?> <?= $totalSalesCount === 1 ? 'sale' : 'sales' ?> all time<?= $totalSalesCount > 0 ? ' · ' . maskedMoney($totalSalesSum / $totalSalesCount) . ' average' : '' ?></div>
-                <?php if ($totalCollectedSum + $totalDebtSum > 0): ?>
-                <div class="paid-bar" aria-hidden="true">
-                    <?php if ($totalCollectedSum > 0): ?><span style="flex: <?= round($totalCollectedSum, 2) ?> 0 0"></span><?php endif; ?>
-                    <?php if ($totalDebtSum > 0): ?><span class="owed" style="flex: <?= round($totalDebtSum, 2) ?> 0 0"></span><?php endif; ?>
-                </div>
-                <?php endif; ?>
-            </div>
-            <div class="card card-pad kpi-card pat-primary">
-                <?= kpiPattern() ?>
-                <div class="flex items-center gap-2 muted text-sm font-medium"><span class="kpi-icon bg-tone-primary"><?= icon('trend', 'ic-sm') ?></span> Today</div>
-                <div class="kpi"><?= kpiMoney($todayTotal) ?></div>
-                <div class="text-sm muted mt-1"><?= $todayCount ?> <?= $todayCount === 1 ? 'sale' : 'sales' ?></div>
-            </div>
-            <div class="card card-pad kpi-card pat-info">
-                <?= kpiPattern() ?>
-                <div class="flex items-center gap-2 muted text-sm font-medium"><span class="kpi-icon bg-tone-info"><?= icon('receipt', 'ic-sm') ?></span> This month</div>
-                <div class="kpi"><?= kpiMoney($thisMonth) ?></div>
-                <div class="text-sm mt-1 flex items-center gap-1">
-                    <?php if ($monthDelta === null): ?>
-                        <span class="muted">No sales last month to compare</span>
-                    <?php else: $up = $monthDelta >= 0; ?>
-                        <span class="badge tone-<?= $up ? 'success' : 'danger' ?>"><?= icon($up ? 'arrowUp' : 'arrowDown', 'ic-sm') ?><?= number_format(abs($monthDelta), 0) ?>%</span>
-                        <span class="muted">vs same days last month</span>
-                    <?php endif; ?>
-                </div>
-            </div>
-            <div class="card card-pad kpi-card pat-success">
-                <?= kpiPattern() ?>
-                <div class="flex items-center gap-2 muted text-sm font-medium"><span class="kpi-icon bg-tone-success"><?= icon('checkCircle', 'ic-sm') ?></span> Collected</div>
-                <div class="kpi"><?= kpiMoney($totalCollectedSum) ?></div>
-                <div class="text-sm muted mt-1"><?= $totalSalesSum > 0 ? number_format($totalCollectedSum / $totalSalesSum * 100, 0) . '% of total sales' : 'Nothing sold yet' ?></div>
-            </div>
-            <a href="index.php?tab=customers&filter=owing" class="card card-pad kpi-card pat-danger block transition hover:ring-2" style="--tw-ring-color:var(--danger)">
-                <?= kpiPattern() ?>
-                <div class="flex items-center gap-2 muted text-sm font-medium"><span class="kpi-icon bg-tone-danger"><?= icon('clock', 'ic-sm') ?></span> Owed to you</div>
-                <div class="kpi <?= $totalDebtSum > 0 ? 'text-danger' : '' ?>"><?= kpiMoney($totalDebtSum) ?></div>
-                <div class="text-sm muted mt-1"><?= $debtorsCount ?> <?= $debtorsCount === 1 ? 'customer' : 'customers' ?> owing</div>
-            </a>
-        </div></section>
+        <!-- Key figures -->
+        <section class="fig-grid three mb-4" aria-label="Key figures">
+            <?= figureCard('violet', 'Total sales', $totalSalesSum, ['Collected' => maskedMoney($totalCollectedSum), 'Owed to you' => maskedMoney($totalDebtSum)], 'index.php?tab=category_sales', true) ?>
+            <?= figureCard('orange', 'Owed to you', $totalDebtSum, $owedFacts, 'index.php?tab=customers&filter=owing') ?>
+            <?= figureCard('green', 'Sales today', $todayTotal, ['Sales' => (string)$todayCount, 'Collected today' => maskedMoney($collectedToday)]) ?>
+        </section>
+        <section class="card card-pad mb-4" aria-label="More figures"><dl class="stat-strip">
+            <div><dt class="muted text-sm">This month</dt><dd><?= maskedMoney($thisMonth) ?></dd></div>
+            <div><dt class="muted text-sm" title="Up to the same day of the month">Compared with last month</dt><dd>
+                <?php if ($monthDelta === null): ?><span class="muted text-sm font-medium">Nothing to compare yet</span>
+                <?php else: $up = $monthDelta >= 0; ?><span class="inline-flex items-center gap-1 text-<?= $up ? 'success' : 'danger' ?>"><?= icon($up ? 'arrowUp' : 'arrowDown', 'ic-sm') ?><?= number_format(abs($monthDelta), 0) ?>% <?= $up ? 'more' : 'less' ?></span><?php endif; ?>
+            </dd></div>
+            <div><dt class="muted text-sm">Average sale</dt><dd><?= $totalSalesCount > 0 ? maskedMoney($totalSalesSum / $totalSalesCount) : 'None yet' ?></dd></div>
+            <div><dt class="muted text-sm">Collected so far</dt><dd><?= $totalSalesSum > 0 ? number_format($totalCollectedSum / $totalSalesSum * 100, 0) . '%' : '0%' ?> <span class="muted text-sm font-medium">of <?= number_format($totalSalesCount) ?> <?= $totalSalesCount === 1 ? 'sale' : 'sales' ?></span></dd></div>
+        </dl></section>
 
-        <div class="grid grid-cols-1 xl:grid-cols-3 gap-5">
+        <div class="grid grid-cols-1 xl:grid-cols-12 gap-4">
             <!-- Chart -->
-            <section class="card card-pad xl:col-span-2">
+            <section class="card card-pad xl:col-span-7">
                 <?php
                     // Bars (each day) and the line (7-day average) share one money scale.
                     $pct = fn(float $v): float => round($v / $maxDay * 100, 2);
@@ -1610,26 +1603,9 @@ if ($tab === 'dashboard'):
                 </script>
             </section>
 
-            <!-- Best sellers -->
-            <section class="card card-pad">
-                <h2 class="section-title">Best sellers this month</h2>
-                <?php if (empty($topProducts)): ?>
-                    <p class="muted text-sm mt-6">Sell something this month to see your best sellers here.</p>
-                <?php else: $topMax = max($topProducts); ?>
-                    <ul class="mt-5 space-y-4">
-                        <?php foreach ($topProducts as $name => $amt): ?>
-                            <li>
-                                <div class="flex justify-between gap-3 text-sm"><span class="font-medium truncate"><?= e($name) ?></span><span class="tnum font-semibold"><?= money($amt) ?></span></div>
-                                <div class="h-2 rounded-full mt-2" style="background:var(--surface-2)"><div class="h-2 rounded-full" style="width:<?= max(4, round($amt / $topMax * 100)) ?>%;background:var(--primary)"></div></div>
-                            </li>
-                        <?php endforeach; ?>
-                    </ul>
-                <?php endif; ?>
-            </section>
-
             <!-- Recent sales -->
-            <section class="card xl:col-span-2 overflow-hidden">
-                <div class="flex items-center justify-between card-pad pb-3">
+            <section class="card overflow-hidden xl:col-span-5">
+                <div class="flex items-center justify-between card-pad pb-2">
                     <h2 class="section-title">Recent sales</h2>
                     <a href="index.php?tab=sales" class="btn btn-ghost btn-sm">View all <?= icon('arrowRight', 'ic-sm') ?></a>
                 </div>
@@ -1642,16 +1618,16 @@ if ($tab === 'dashboard'):
                 <?php else: ?>
                     <ul>
                         <?php foreach ($recentSales as $s): [$stLabel, $stTone] = saleStatus($s); ?>
-                            <li class="divider">
-                                <a href="index.php?tab=sales&open=<?= (int)$s['id'] ?>" class="flex items-center gap-3 px-5 lg:px-6 py-3.5 transition hover:bg-[var(--surface-2)]">
+                            <li>
+                                <a href="index.php?tab=sales&open=<?= (int)$s['id'] ?>" class="flex items-center gap-3 px-5 lg:px-6 py-2.5 transition hover:bg-[var(--surface-2)]">
                                     <span class="avatar bg-tone-<?= avatarTone((string)$s['customerName']) ?>"><?= e(initials((string)$s['customerName'])) ?></span>
                                     <span class="min-w-0 flex-1">
                                         <span class="block font-semibold truncate"><?= e($s['customerName'] ?: 'Walk-in customer') ?></span>
-                                        <span class="block text-sm muted truncate">#<?= e(invoiceNo($s)) ?> · <?= fmtDate($s['timestamp'], 'j M, H:i') ?></span>
+                                        <span class="block text-sm muted truncate"><?= (float)$s['timestamp'] >= $todayStartMs ? fmtDate($s['timestamp'], 'H:i') : fmtDate($s['timestamp'], 'j M') ?>, #<?= e(invoiceNo($s)) ?></span>
                                     </span>
                                     <span class="text-right">
                                         <span class="block font-semibold tnum"><?= money($s['totalAmount']) ?></span>
-                                        <span class="badge tone-<?= $stTone ?> mt-1"><?= $stLabel ?></span>
+                                        <span class="block text-sm text-<?= $stTone === 'success' ? 'success' : 'danger' ?> tnum"><?= $stTone === 'success' ? 'Paid' : 'Owes ' . number_format((float)$s['balanceDue'], 2) ?></span>
                                     </span>
                                 </a>
                             </li>
@@ -1660,9 +1636,25 @@ if ($tab === 'dashboard'):
                 <?php endif; ?>
             </section>
 
-            <div class="space-y-5">
+            <!-- Best sellers -->
+            <section class="card card-pad xl:col-span-4">
+                <h2 class="section-title">Best sellers this month</h2>
+                <?php if (empty($topProducts)): ?>
+                    <p class="muted text-sm mt-6">Sell something this month to see your best sellers here.</p>
+                <?php else: $topMax = max($topProducts); ?>
+                    <ul class="mt-5 space-y-4">
+                        <?php foreach ($topProducts as $name => $amt): ?>
+                            <li>
+                                <div class="flex justify-between gap-3 text-sm"><span class="font-medium truncate"><?= e($name) ?></span><span class="tnum font-semibold whitespace-nowrap"><?= money($amt) ?></span></div>
+                                <div class="h-2 rounded-full mt-2" style="background:var(--surface-2)"><div class="h-2 rounded-full" style="width:<?= max(4, round($amt / $topMax * 100)) ?>%;background:#2fb583"></div></div>
+                            </li>
+                        <?php endforeach; ?>
+                    </ul>
+                <?php endif; ?>
+            </section>
+
                 <!-- Who owes -->
-                <section class="card overflow-hidden">
+                <section class="card overflow-hidden xl:col-span-4">
                     <div class="flex items-center justify-between card-pad pb-3">
                         <h2 class="section-title">Who owes you</h2>
                         <a href="index.php?tab=customers&filter=owing" class="btn btn-ghost btn-sm">All <?= icon('arrowRight', 'ic-sm') ?></a>
@@ -1678,7 +1670,7 @@ if ($tab === 'dashboard'):
                                         <span class="block font-medium truncate"><?= e($d['name']) ?></span>
                                         <span class="block text-sm text-danger font-semibold tnum"><?= money($bal) ?></span>
                                     </span>
-                                    <button type="button" class="btn btn-secondary btn-sm" data-pay='<?= jsonAttr(['id' => (int)$d['id'], 'name' => $d['name'], 'balance' => $bal, 'return' => 'dashboard']) ?>'>Collect</button>
+                                    <button type="button" class="btn btn-primary btn-sm" data-pay='<?= jsonAttr(['id' => (int)$d['id'], 'name' => $d['name'], 'balance' => $bal, 'return' => 'dashboard']) ?>'>Collect</button>
                                 </li>
                             <?php endforeach; ?>
                         </ul>
@@ -1686,7 +1678,7 @@ if ($tab === 'dashboard'):
                 </section>
 
                 <!-- Low stock -->
-                <section class="card overflow-hidden">
+                <section class="card overflow-hidden xl:col-span-4">
                     <div class="flex items-center justify-between card-pad pb-3">
                         <h2 class="section-title">Running low</h2>
                         <a href="index.php?tab=products&stock=low" class="btn btn-ghost btn-sm">All <?= icon('arrowRight', 'ic-sm') ?></a>
@@ -1704,7 +1696,6 @@ if ($tab === 'dashboard'):
                         </ul>
                     <?php endif; ?>
                 </section>
-            </div>
         </div>
 
 <?php
@@ -1714,7 +1705,7 @@ if ($tab === 'dashboard'):
 elseif ($tab === 'new_sale'):
     $posProducts = array_map(fn($p) => [
         'id' => (int)$p['id'], 'name' => (string)$p['name'], 'category' => (string)$p['category'],
-        'categoryLabel' => categoryLabel((string)$p['category']), 'unit' => (string)$p['unit'], 'image' => (string)($p['imageUrl'] ?? ''),
+        'categoryLabel' => categoryLabel((string)$p['category']), 'unit' => (string)$p['unit'], 'color' => categoryColor((string)$p['category']), 'image' => (string)($p['imageUrl'] ?? ''),
         'price' => (float)$p['unitPrice'], 'stock' => (float)$p['stockQuantity'], 'min' => (float)$p['minStockThreshold'],
     ], $allProducts);
     $posCustomers = array_map(fn($c) => [
@@ -1859,10 +1850,11 @@ elseif ($tab === 'new_sale'):
                 b.className = 'product-tile';
                 b.dataset.id = p.id;
                 const low = p.stock <= p.min, out = p.stock <= 0;
-                b.innerHTML = '<div class="flex items-start justify-between gap-2 mb-3"><span class="thumb ring-primary" style="width:48px;height:48px"><span class="thumb-in bg-tone-primary"></span></span><span class="badge"></span></div>'
+                b.innerHTML = '<div class="flex items-start justify-between gap-2 mb-3"><span class="thumb" style="width:58px;height:58px"><span class="thumb-in"></span></span><span class="badge"></span></div>'
                     + '<div class="font-semibold leading-snug line-clamp-2" style="min-height:2.6em"></div>'
                     + '<div class="mt-1 text-sm"><span class="font-bold tnum price"></span><span class="muted unit"></span></div>'
-                    + '<span class="qty-pill badge tone-primary hidden" style="position:absolute;bottom:12px;right:12px"></span>';
+                    + '<span class="qty-pill badge hidden" style="position:absolute;bottom:12px;right:12px"></span>';
+                b.querySelector('.thumb').style.setProperty('--tc', p.color);
                 const thumb = b.querySelector('.thumb-in');
                 thumb.textContent = p.name.trim().charAt(0).toUpperCase() || '•';
                 if (/^https?:\/\//i.test(p.image || '')) {
@@ -2226,7 +2218,7 @@ elseif ($tab === 'sales'):
         <script>
         (function () {
             const cur = <?= json_encode($currency) ?>, biz = <?= json_encode($settings['businessName']) ?>;
-            const greeting = <?= json_encode($look['greeting'] ? "{$look['emoji']} *{$look['greeting']}*" : '', JSON_HEX_TAG) ?>;
+            const greeting = <?= json_encode($look['greeting'] ? "*{$look['greeting']}*" : '', JSON_HEX_TAG) ?>;
             const fmt = n => cur + ' ' + Number(n).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
             const $ = id => document.getElementById(id);
             function open(o) {
@@ -2444,7 +2436,7 @@ elseif ($tab === 'products'):
                         <button type="button" class="icon-btn" data-close aria-label="Close"><?= icon('x', 'ic-sm') ?></button>
                     </div>
                     <div class="flex items-center gap-4">
-                        <span class="thumb ring-primary" style="width:72px;height:72px"><span class="thumb-in bg-tone-primary" id="p_photo_preview"></span></span>
+                        <span class="thumb" style="width:72px;height:72px"><span class="thumb-in" id="p_photo_preview"></span></span>
                         <div class="flex-1 min-w-0">
                             <div class="font-semibold">Photo</div>
                             <p class="text-sm muted" id="p_photo_hint">Optional · JPEG, PNG or WebP up to 6 MB. Also shown in the app.</p>
@@ -2726,7 +2718,7 @@ elseif ($tab === 'customers'):
                             <td class="actions">
                                 <div class="flex justify-end gap-1.5">
                                     <?php if ($owes): ?>
-                                        <button type="button" class="btn btn-success btn-sm" data-pay='<?= jsonAttr(['id' => (int)$c['id'], 'name' => $c['name'], 'balance' => $bal, 'return' => 'customers']) ?>'><?= icon('wallet', 'ic-sm') ?> Collect</button>
+                                        <button type="button" class="btn btn-primary btn-sm" data-pay='<?= jsonAttr(['id' => (int)$c['id'], 'name' => $c['name'], 'balance' => $bal, 'return' => 'customers']) ?>'><?= icon('wallet', 'ic-sm') ?> Collect</button>
                                         <?php if ($wa !== ''): ?>
                                             <a class="icon-btn tone-success" href="https://wa.me/<?= e($wa) ?>?text=<?= rawurlencode($reminder) ?>" target="_blank" rel="noopener" aria-label="Send WhatsApp reminder to <?= e($c['name']) ?>" title="WhatsApp reminder"><?= icon('chat', 'ic-sm') ?></a>
                                         <?php endif; ?>
@@ -2828,9 +2820,9 @@ elseif ($tab === 'payments'):
 ?>
         <?php pageHeader('Payments', 'Money received from customers, including part-payments on credit sales.', figuresToggle()); ?>
 
-        <div class="grid grid-cols-2 gap-3 lg:gap-5 mb-6">
-            <div class="card card-pad kpi-card pat-success"><?= kpiPattern() ?><div class="muted text-sm font-medium">This month</div><div class="kpi"><?= kpiMoney($payMonth) ?></div></div>
-            <div class="card card-pad kpi-card pat-primary"><?= kpiPattern() ?><div class="muted text-sm font-medium">All time · <?= count($allPayments) ?> payments</div><div class="kpi"><?= kpiMoney($payTotal) ?></div></div>
+        <div class="fig-grid mb-6">
+            <?= figureCard('green', 'Received this month', $payMonth, ['Today' => maskedMoney(array_sum(array_map(fn($p) => (float)$p['timestamp'] >= $todayStartMs ? (float)$p['amount'] : 0, $allPayments)))]) ?>
+            <?= figureCard('violet', 'Received all time', $payTotal, ['Payments' => number_format(count($allPayments))]) ?>
         </div>
 
         <div class="flex flex-col md:flex-row gap-3 mb-4" data-filters="paymentsTable">
@@ -3013,12 +3005,12 @@ elseif ($tab === 'category_sales'):
 
             <div class="soft p-4 flex flex-wrap items-center justify-between gap-4 mb-5">
                 <div>
-                    <div class="text-xs font-semibold uppercase tracking-wide muted">Total sold</div>
+                    <div class="text-sm muted">Total sold</div>
                     <div class="text-2xl font-extrabold tnum mt-0.5" id="catTotalUnits">0 units</div>
                     <div class="text-xs muted mt-0.5" id="catMetaSummary">0 sales · 0 categories</div>
                 </div>
                 <div class="text-right">
-                    <div class="text-xs font-semibold uppercase tracking-wide muted">Value</div>
+                    <div class="text-sm muted">Value</div>
                     <div class="text-xl font-bold tnum text-primary mt-0.5" id="catTotalValue">
                         <span class="fig"></span>
                         <span class="fig-mask"><?= e($currency) ?> <span aria-hidden="true">•••••</span><span class="sr-only">hidden</span></span>

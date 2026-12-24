@@ -10,9 +10,9 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Celebration
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.ReceiptLong
+import androidx.compose.material.icons.outlined.Celebration
+import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.outlined.ReceiptLong
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -45,7 +45,7 @@ import kotlinx.coroutines.withContext
 fun ReceiptDesignCard(settings: AppSettingsEntity, look: ReceiptLook, onLookChange: (ReceiptLook) -> Unit) {
     val c = MaterialTheme.colorScheme
     AppCard(Modifier.testTag("receipt_design_card")) {
-        ListRow("Receipt design", subtitle = "Colour and seasonal greeting for receipts you send", icon = Icons.Default.ReceiptLong)
+        ListRow("Receipt design", subtitle = "Colour and seasonal greeting for receipts you send", icon = Icons.Outlined.ReceiptLong)
 
         Spacer(Modifier.height(6.dp))
         Row(Modifier.fillMaxWidth().selectableGroup()) {
@@ -69,7 +69,7 @@ fun ReceiptDesignCard(settings: AppSettingsEntity, look: ReceiptLook, onLookChan
                             .border(1.dp, c.onSurface.copy(alpha = 0.35f), CircleShape), // or black vanishes on the dark card
                         contentAlignment = Alignment.Center
                     ) {
-                        if (selected) Icon(Icons.Default.Check, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
+                        if (selected) Icon(Icons.Outlined.Check, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
                     }
                 }
             }
@@ -86,7 +86,7 @@ fun ReceiptDesignCard(settings: AppSettingsEntity, look: ReceiptLook, onLookChan
                 .toggleable(look.greetingOn, role = Role.Switch) { onLookChange(look.copy(greetingOn = it)) }
                 .testTag("receipt_greeting_switch"),
             subtitle = "Stays on receipts until you turn it off",
-            icon = Icons.Default.Celebration,
+            icon = Icons.Outlined.Celebration,
             trailing = { Switch(look.greetingOn, onCheckedChange = null) }
         )
         if (look.greetingOn) {

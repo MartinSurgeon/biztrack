@@ -6,7 +6,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -95,7 +95,7 @@ fun RecordPaymentDialog(
                             ) {
                                 Box(contentAlignment = Alignment.Center) {
                                     Icon(
-                                        Icons.Default.Payment,
+                                        Icons.Outlined.Payment,
                                         contentDescription = "Payment Icon",
                                         tint = FarmGreen,
                                         modifier = Modifier.size(22.dp)
@@ -126,7 +126,7 @@ fun RecordPaymentDialog(
                                 .testTag("close_payment_dialog_button")
                         ) {
                             Icon(
-                                Icons.Default.Close,
+                                Icons.Outlined.Close,
                                 contentDescription = "Close Dialog",
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -188,7 +188,7 @@ fun RecordPaymentDialog(
                         label = { Text("Payment Amount (${settings.currencySymbol})") },
                         placeholder = { Text("0.00") },
                         leadingIcon = {
-                            Icon(Icons.Default.AccountBalanceWallet, contentDescription = null, tint = FarmGreen)
+                            Icon(Icons.Outlined.AccountBalanceWallet, contentDescription = null, tint = FarmGreen)
                         },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         singleLine = true,
@@ -264,7 +264,7 @@ fun RecordPaymentDialog(
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Icon(
-                                    imageVector = if (isFullyPaid) Icons.Default.CheckCircle else Icons.Default.Info,
+                                    imageVector = if (isFullyPaid) Icons.Outlined.CheckCircle else Icons.Outlined.Info,
                                     contentDescription = null,
                                     tint = if (isFullyPaid) FarmGreen else MaterialTheme.colorScheme.primary,
                                     modifier = Modifier.size(18.dp)
@@ -382,7 +382,7 @@ fun RecordPaymentDialog(
                             shape = RoundedCornerShape(12.dp),
                             colors = ButtonDefaults.buttonColors(containerColor = FarmGreen)
                         ) {
-                            Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Icon(Icons.Outlined.Check, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
                                 text = if (actualPayment > 0) "Save Payment" else "Enter Amount",

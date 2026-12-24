@@ -154,7 +154,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
-        android:text="📱 Tap to view official receipt or share to customer on WhatsApp"
+        android:text="Tap to view official receipt or share to customer on WhatsApp"
         android:textColor="@color/widget_muted"
         android:textSize="10sp" />
 

@@ -6,6 +6,7 @@ import androidx.core.graphics.ColorUtils
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.example.data.local.AppDatabase
+import com.example.data.model.CustomerEntity
 import com.example.data.model.AppSettingsEntity
 import com.example.data.model.SaleOrderEntity
 import com.example.util.*
@@ -40,8 +41,8 @@ class ReceiptStyleTest {
         val php = File("src/main/assets/cpanel_backend/biztrack_core.php").readText()
         val colours = Regex("'([A-Z_]+)' => \\['([^']+)', '(#[0-9A-F]{6})'\\]").findAll(php).map { it.groupValues.drop(1) }.toList()
         assertEquals(ReceiptColor.entries.map { listOf(it.name, it.label, "#%06X".format(it.argb and 0xFFFFFF)) }, colours)
-        val occasions = Regex("'([A-Z_]+)' => \\['([^']+)', '([^'#]+)', '([^']+)'\\]").findAll(php).map { it.groupValues.drop(1) }.toList()
-        assertEquals(SeasonalOccasion.entries.map { listOf(it.name, it.label, it.greeting, it.emoji) }, occasions)
+        val occasions = Regex("'([A-Z_]+)' => \\['([^']+)', '([^'#]+)'\\]").findAll(php).map { it.groupValues.drop(1) }.toList()
+        assertEquals(SeasonalOccasion.entries.map { listOf(it.name, it.label, it.greeting) }, occasions)
         val hat = Regex("\"(M\\d[^\"]+)\"").findAll(File("src/main/java/com/example/util/ReceiptStyle.kt").readText()).map { it.groupValues[1] }.toList()
         assertEquals(3, hat.size)
         hat.forEach { assertTrue("hat shape $it", php.contains(it)) }
@@ -57,8 +58,12 @@ class ReceiptStyleTest {
     @Test fun whatsapp_text_carries_the_greeting_only_when_on() {
         val sale = SaleOrderEntity(invoiceNumber = "INV-1", customerId = 0, customerName = "Ama", customerPhone = "", customerWhatsapp = "",
             itemsJson = "[]", totalAmount = 5.0, amountPaid = 5.0, balanceDue = 0.0, paymentStatus = "PAID", paymentMethod = "CASH")
-        assertTrue(Formatters.buildWhatsAppReceipt(sale, christmas).endsWith("🎄 *Merry Christmas!*\n_Thank YOU for choosing OUR PRODUCT._"))
+        assertTrue(Formatters.buildWhatsAppReceipt(sale, christmas).endsWith("\n*Merry Christmas!*\n_Thank YOU for choosing OUR PRODUCT._"))
         assertFalse(Formatters.buildWhatsAppReceipt(sale, christmas.copy(seasonalGreeting = false)).contains("Christmas"))
+        val statement = Formatters.buildWhatsAppCustomerStatement(CustomerEntity(name = "Ama", phone = "024", currentBalance = 5.0), listOf(sale), christmas)
+        for (text in listOf(Formatters.buildWhatsAppReceipt(sale, christmas), statement)) {
+            assertFalse("no emoji in: $text", text.codePoints().anyMatch { it >= 0x1F000 || it in 0x2600..0x27BF })
+        }
     }
 
     /** A phone still on database version 8 keeps its settings, and Room accepts the upgraded tables. */

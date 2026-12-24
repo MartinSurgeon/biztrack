@@ -1,17 +1,20 @@
 package com.example.ui.screens
 
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ReceiptLong
-import androidx.compose.material.icons.automirrored.filled.TrendingUp
-import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -20,9 +23,11 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.data.model.AppSettingsEntity
 import com.example.data.model.CustomerEntity
+import com.example.data.model.PaymentEntity
 import com.example.data.model.ProductEntity
 import com.example.data.model.SaleOrderEntity
 import com.example.data.remote.SmsService
@@ -30,7 +35,14 @@ import com.example.ui.components.*
 import com.example.ui.theme.AppTheme
 import com.example.util.DigitalReceiptGenerator
 import com.example.util.Formatters
+import java.text.SimpleDateFormat
 import java.util.Calendar
+import java.util.Date
+import java.util.Locale
+
+/** Space between the screen edge and what is on it. */
+val SIDE = 20.dp
+private const val RECENT_SALES = 6
 
 enum class DateRangeFilter(val label: String) {
     ALL("All"),
@@ -50,6 +62,20 @@ private fun startOfToday(): Long = Calendar.getInstance().apply {
     set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
 }.timeInMillis
 
+/**
+ * Money received since [start], for new sales and for older debts. Payments of a voided sale stay in the
+ * records but don't count, and web sales without a customer have no payment record, so theirs is read from the sale.
+ */
+fun collectedSince(start: Long, orders: List<SaleOrderEntity>, payments: List<PaymentEntity>): Double {
+    val orderIds = orders.mapTo(HashSet()) { it.id }
+    val walkIns = orders.filter { it.timestamp >= start && it.customerId <= 0 }
+    val walkInIds = walkIns.mapTo(HashSet()) { it.id }
+    return walkIns.sumOf { it.amountPaid } + payments.filter { p ->
+        val sale = p.saleOrderId ?: 0L
+        p.timestamp >= start && (sale <= 0 || (sale in orderIds && sale !in walkInIds))
+    }.sumOf { it.amount }
+}
+
 private fun greeting(): String = when (Calendar.getInstance().get(Calendar.HOUR_OF_DAY)) {
     in 0..11 -> "Good morning"
     in 12..16 -> "Good afternoon"
@@ -63,6 +89,8 @@ fun SalesDashboardScreen(
     totalDebt: Double,
     totalRevenue: Double,
     totalCollected: Double,
+    customers: List<CustomerEntity>,
+    payments: List<PaymentEntity>,
     settings: AppSettingsEntity,
     onNavigateToNewSale: () -> Unit,
     onNavigateToDebtors: () -> Unit,
@@ -83,7 +111,10 @@ fun SalesDashboardScreen(
 
     val todayStart = remember(orders) { startOfToday() }
     val todayOrders = remember(orders, todayStart) { orders.filter { it.timestamp >= todayStart } }
-    val todaySales = todayOrders.sumOf { it.totalAmount }
+    val collectedToday = remember(payments, orders, todayStart) { collectedSince(todayStart, orders, payments) }
+    // Home stays short: the last few sales, until "See all" opens the search, the filters and every sale.
+    var showAll by rememberSaveable { mutableStateOf(false) }
+    var showCategorySales by rememberSaveable { mutableStateOf(false) }
     val lowStock = remember(products) { products.filter { it.stockQuantity <= it.minStockThreshold } }
 
     val filteredOrders = remember(orders, searchQuery, selectedDateRange, selectedStatus) {
@@ -114,102 +145,89 @@ fun SalesDashboardScreen(
             matchesSearch && matchesDate && matchesStatus
         }
     }
-    val filtersActive = searchQuery.isNotBlank() || selectedDateRange != DateRangeFilter.ALL || selectedStatus != PaymentStatusFilter.ALL
+
+    val resetFilters = { searchQuery = ""; selectedDateRange = DateRangeFilter.ALL; selectedStatus = PaymentStatusFilter.ALL }
+    val listedOrders = if (showAll) filteredOrders else orders.take(RECENT_SALES)
 
     LazyColumn(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 32.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+        modifier = Modifier.fillMaxSize().screenBackground(),
+        contentPadding = PaddingValues(top = 10.dp, bottom = 28.dp)
     ) {
         item {
             ScreenHeader(
                 title = settings.businessName.ifBlank { "My Business" },
-                eyebrow = "${greeting()} · ${Formatters.formatDateShort(System.currentTimeMillis()).substringBefore(",")}",
-                modifier = Modifier.testTag("farm_header_card")
-            ) {
-                Avatar(settings.businessName.ifBlank { "B" }, size = 44.dp)
-            }
-        }
-
-        // Hero: total sales with collected / outstanding split
-        item {
-            HeroSalesCard(
-                totalRevenue = totalRevenue,
-                totalCollected = totalCollected,
-                totalDebt = totalDebt,
-                debtorCount = debtors.size,
-                currency = currency,
-                onClickDebt = onNavigateToDebtors
+                eyebrow = greeting(),
+                modifier = Modifier.padding(horizontal = SIDE).testTag("farm_header_card")
             )
         }
 
         item {
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                QuickAction("New sale", Icons.Default.AddShoppingCart, Modifier.weight(1f).testTag("dashboard_new_sale_button"), main = true, onClick = onNavigateToNewSale)
-                QuickAction("Collect", Icons.Default.Payments, Modifier.weight(1f).testTag("dashboard_debtors_button"), onClick = onNavigateToDebtors)
-                QuickAction("Products", Icons.Default.Inventory2, Modifier.weight(1f), onClick = onNavigateToProducts)
-            }
+            FigureCards(
+                totalRevenue = totalRevenue, totalCollected = totalCollected, totalDebt = totalDebt,
+                debtors = debtors, customerCount = customers.size,
+                todaySales = todayOrders.sumOf { it.totalAmount }, todayCount = todayOrders.size, collectedToday = collectedToday,
+                currency = currency, onTotalClick = { showCategorySales = true }
+            )
         }
 
         item {
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                MetricMiniCard("Today", Formatters.formatCurrency(todaySales, currency), Icons.AutoMirrored.Filled.TrendingUp, Tone.PRIMARY, Modifier.weight(1f),
-                    caption = "${todayOrders.size} ${if (todayOrders.size == 1) "sale" else "sales"}", hiddenValue = maskedAmount(currency))
-                MetricMiniCard("Invoices", orders.size.toString(), Icons.AutoMirrored.Filled.ReceiptLong, Tone.NEUTRAL, Modifier.weight(1f),
-                    caption = "all time")
+            // Both tiles take the height of the taller one, even when a line wraps.
+            Row(Modifier.padding(horizontal = SIDE).height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                ActionTile("New sale", "Sell and send a receipt", AppIcons.Cart, MaterialTheme.colorScheme.primary,
+                    Modifier.weight(1f).fillMaxHeight().testTag("dashboard_new_sale_button"), onNavigateToNewSale)
+                ActionTile("Collect money",
+                    when (debtors.size) { 0 -> "Nobody owes you"; 1 -> "1 customer owes you"; else -> "${debtors.size} customers owe you" },
+                    AppIcons.Collect, AppTheme.status.danger,
+                    Modifier.weight(1f).fillMaxHeight().testTag("dashboard_debtors_button"), onNavigateToDebtors)
             }
         }
 
         if (lowStock.isNotEmpty()) {
             item {
-                AppCard(onClick = onNavigateToProducts, contentPadding = PaddingValues(14.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        IconBadge(Icons.Default.Inventory, tone = Tone.WARNING)
-                        Spacer(Modifier.width(12.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text("${lowStock.size} ${if (lowStock.size == 1) "product is" else "products are"} running low",
-                                style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
-                            Text(lowStock.take(3).joinToString { it.name },
-                                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        }
-                        Icon(Icons.Default.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
+                val s = AppTheme.status
+                Row(
+                    Modifier.padding(start = SIDE, end = SIDE, top = 12.dp).fillMaxWidth().clip(RoundedCornerShape(18.dp))
+                        .background(s.warningContainer).clickable(onClick = onNavigateToProducts).padding(horizontal = 16.dp, vertical = 13.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(AppIcons.Alert, contentDescription = null, tint = s.onWarningContainer, modifier = Modifier.size(20.dp))
+                    Spacer(Modifier.width(10.dp))
+                    Text("${lowStock.size} ${if (lowStock.size == 1) "product" else "products"} running low",
+                        style = MaterialTheme.typography.titleSmall, color = s.onWarningContainer, modifier = Modifier.weight(1f))
+                    Icon(AppIcons.ChevronRight, contentDescription = null, tint = s.onWarningContainer, modifier = Modifier.size(18.dp))
                 }
             }
         }
 
         item {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(Modifier.padding(start = SIDE, end = SIDE, top = 10.dp, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 SectionHeader(
-                    title = "Recent sales",
-                    trailing = if (filtersActive) "Reset" else "${orders.size} total",
-                    onTrailingClick = if (filtersActive) ({
-                        searchQuery = ""; selectedDateRange = DateRangeFilter.ALL; selectedStatus = PaymentStatusFilter.ALL
-                    }) else null
+                    title = if (showAll) "All sales" else "Recent sales",
+                    trailing = when { orders.isEmpty() -> null; showAll -> "Show less"; else -> "See all" },
+                    onTrailingClick = { if (showAll) resetFilters(); showAll = !showAll }
                 )
-                SearchField(
-                    value = searchQuery,
-                    onValueChange = { searchQuery = it },
-                    placeholder = "Search customer, invoice, product",
-                    modifier = Modifier.testTag("sales_search_input")
-                )
-                SegmentedControl(
-                    options = DateRangeFilter.entries,
-                    selected = selectedDateRange,
-                    onSelect = { selectedDateRange = it },
-                    label = { it.label }
-                )
-                ChipRow {
-                    PaymentStatusFilter.entries.forEach { f ->
-                        PillChip(
-                            text = f.label,
-                            selected = selectedStatus == f,
-                            onClick = { selectedStatus = f },
-                            count = if (f == PaymentStatusFilter.ALL) null else orders.count { it.paymentStatus == f.name }
-                        )
+                if (showAll) {
+                    SearchField(
+                        value = searchQuery,
+                        onValueChange = { searchQuery = it },
+                        placeholder = "Customer, invoice or product",
+                        modifier = Modifier.testTag("sales_search_input")
+                    )
+                    SegmentedControl(
+                        options = DateRangeFilter.entries,
+                        selected = selectedDateRange,
+                        onSelect = { selectedDateRange = it },
+                        label = { it.label }
+                    )
+                    ChipRow {
+                        PaymentStatusFilter.entries.forEach { f ->
+                            PillChip(
+                                text = f.label,
+                                selected = selectedStatus == f,
+                                onClick = { selectedStatus = f },
+                                count = if (f == PaymentStatusFilter.ALL) null else orders.count { it.paymentStatus == f.name }
+                            )
+                        }
                     }
                 }
             }
@@ -217,9 +235,9 @@ fun SalesDashboardScreen(
 
         when {
             orders.isEmpty() -> item {
-                AppCard {
+                AppCard(Modifier.padding(horizontal = SIDE)) {
                     EmptyState(
-                        icon = Icons.AutoMirrored.Filled.ReceiptLong,
+                        icon = AppIcons.Cart,
                         title = "No sales yet",
                         message = "Record your first sale and it will show up here with its receipt.",
                         tone = Tone.PRIMARY,
@@ -228,45 +246,56 @@ fun SalesDashboardScreen(
                     )
                 }
             }
-            filteredOrders.isEmpty() -> item {
-                AppCard {
+            listedOrders.isEmpty() -> item {
+                AppCard(Modifier.padding(horizontal = SIDE)) {
                     EmptyState(
-                        icon = Icons.Default.FilterAltOff,
+                        icon = AppIcons.Search,
                         title = "No matching sales",
                         message = "Try a different search, date range or payment status.",
                         actionText = "Clear filters",
-                        onAction = { searchQuery = ""; selectedDateRange = DateRangeFilter.ALL; selectedStatus = PaymentStatusFilter.ALL }
+                        onAction = resetFilters
                     )
                 }
             }
-            else -> items(filteredOrders, key = { it.id }) { order ->
-                SaleOrderCard(
-                    order = order,
-                    settings = settings,
-                    onClickReceipt = { onSelectOrderReceipt(order) },
-                    onWhatsAppShare = {
-                        val phone = order.customerWhatsapp.ifBlank { order.customerPhone }
-                        val imageFile = DigitalReceiptGenerator.generateReceiptBitmap(context, order, settings)
-                        if (imageFile != null) {
-                            DigitalReceiptGenerator.shareDigitalFile(
-                                context = context,
-                                file = imageFile,
-                                mimeType = "image/png",
-                                captionText = "🧾 Receipt #${order.invoiceNumber} from ${settings.businessName}",
-                                recipientPhone = phone,
-                                preferWhatsApp = true
-                            )
-                        } else {
-                            SmsService.shareViaWhatsApp(context, phone, Formatters.buildWhatsAppReceipt(order, settings))
-                        }
-                    },
-                    onSendSms = { onSendSms(order) },
-                    onEditOrder = onEditOrder?.let { { it(order) } },
-                    onVoidOrder = onVoidOrder?.let { { orderToVoid = order } }
-                )
+            else -> itemsIndexed(listedOrders, key = { _, it -> it.id }) { index, order ->
+                // One rounded surface around the whole list: only its first and last row have round corners.
+                val top = if (index == 0) 22.dp else 0.dp
+                val bottom = if (index == listedOrders.lastIndex) 22.dp else 0.dp
+                Box(
+                    Modifier.padding(horizontal = SIDE).raised(RoundedCornerShape(top, top, bottom, bottom), MaterialTheme.colorScheme.surface)
+                        .padding(top = if (index == 0) 5.dp else 0.dp, bottom = if (index == listedOrders.lastIndex) 5.dp else 0.dp)
+                ) {
+                    SaleRow(
+                        order = order,
+                        settings = settings,
+                        isToday = order.timestamp >= todayStart,
+                        onClickReceipt = { onSelectOrderReceipt(order) },
+                        onWhatsAppShare = {
+                            val phone = order.customerWhatsapp.ifBlank { order.customerPhone }
+                            val imageFile = DigitalReceiptGenerator.generateReceiptBitmap(context, order, settings)
+                            if (imageFile != null) {
+                                DigitalReceiptGenerator.shareDigitalFile(
+                                    context = context,
+                                    file = imageFile,
+                                    mimeType = "image/png",
+                                    captionText = "Receipt #${order.invoiceNumber} from ${settings.businessName}",
+                                    recipientPhone = phone,
+                                    preferWhatsApp = true
+                                )
+                            } else {
+                                SmsService.shareViaWhatsApp(context, phone, Formatters.buildWhatsAppReceipt(order, settings))
+                            }
+                        },
+                        onSendSms = { onSendSms(order) },
+                        onEditOrder = onEditOrder?.let { { it(order) } },
+                        onVoidOrder = onVoidOrder?.let { { orderToVoid = order } }
+                    )
+                }
             }
         }
     }
+
+    if (showCategorySales) CategorySalesSheet(orders, products, customers, currency, onDismiss = { showCategorySales = false })
 
     val target = orderToVoid
     if (target != null && onVoidOrder != null) {
@@ -286,218 +315,116 @@ fun SalesDashboardScreen(
     }
 }
 
+/** The three cards you swipe through: all sales (tap it for sales by category, period and client), money owed, and today. */
 @Composable
-private fun HeroSalesCard(
-    totalRevenue: Double,
-    totalCollected: Double,
-    totalDebt: Double,
-    debtorCount: Int,
-    currency: String,
-    onClickDebt: () -> Unit
+private fun FigureCards(
+    totalRevenue: Double, totalCollected: Double, totalDebt: Double,
+    debtors: List<CustomerEntity>, customerCount: Int,
+    todaySales: Double, todayCount: Int, collectedToday: Double,
+    currency: String, onTotalClick: () -> Unit
 ) {
-    val s = AppTheme.status
     val shown = figuresShown()
     val money = { amount: Double -> if (shown) Formatters.formatCurrency(amount, currency) else maskedAmount(currency) }
-    AppCard(
-        color = s.hero,
-        shape = RoundedCornerShape(24.dp),
-        contentPadding = PaddingValues(start = 20.dp, end = 8.dp, top = 8.dp, bottom = 12.dp),
-        pattern = s.onHero.copy(alpha = if (s.isDark) 0.16f else 0.2f),
-        modifier = Modifier.testTag("debt_hero_card")
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Total sales", style = MaterialTheme.typography.labelLarge, color = s.onHero.copy(alpha = 0.85f), modifier = Modifier.weight(1f))
-            FiguresToggleButton(tint = s.onHero, modifier = Modifier.testTag("figures_toggle"))
+    val pager = rememberPagerState { 3 }
+    Column {
+        HorizontalPager(
+            state = pager,
+            contentPadding = PaddingValues(start = SIDE, end = 44.dp),
+            pageSpacing = 12.dp,
+            beyondViewportPageCount = 2,
+            modifier = Modifier.padding(top = 8.dp).testTag("debt_hero_card")
+        ) { page ->
+            when (page) {
+                0 -> ColorCard(CardSkin.VIOLET, "Total sales", money(totalRevenue), !shown,
+                    listOf(CardFact("Collected", money(totalCollected), !shown), CardFact("Owed to you", money(totalDebt), !shown)),
+                    Modifier.testTag("total_sales_card"), minHeight = 192.dp, eyeTag = "figures_toggle",
+                    onClick = onTotalClick, onClickLabel = "See category sales")
+                1 -> OwedCard(totalDebt, debtors, customerCount, currency, minHeight = 192.dp)
+                else -> ColorCard(CardSkin.GREEN, "Sales today", money(todaySales), !shown,
+                    listOf(CardFact("Sales", todayCount.toString()), CardFact("Collected today", money(collectedToday), !shown)), minHeight = 192.dp)
+            }
         }
-        Column(Modifier.padding(end = 12.dp)) {
-            Text(money(totalRevenue), style = MaterialTheme.typography.displaySmall, color = s.onHero,
-                maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.maskedSemantics(!shown))
-            Spacer(Modifier.height(18.dp))
-            PaidBar(paid = totalCollected, owed = totalDebt, masked = !shown, paidColor = s.onHero, owedColor = s.heroOwed, height = 8.dp)
-            Spacer(Modifier.height(4.dp))
-            Row {
-                HeroStat("Collected", money(totalCollected), s.onHero, Modifier.weight(1f), masked = !shown)
-                HeroStat(
-                    label = if (debtorCount > 0) "Owed by $debtorCount" else "Owed",
-                    value = money(totalDebt),
-                    dot = s.heroOwed,
-                    modifier = Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).pressable(onClick = onClickDebt),
-                    masked = !shown,
-                    opens = true
-                )
+        Row(Modifier.fillMaxWidth().padding(vertical = 14.dp), horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally)) {
+            repeat(3) { i ->
+                val on = pager.currentPage == i
+                val width by animateDpAsState(if (on) 20.dp else 7.dp, label = "dot")
+                Box(Modifier.size(width, 7.dp).clip(CircleShape).background(
+                    if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f)))
             }
         }
     }
 }
 
-/** One part of the bar above it; [dot] is that part's colour. */
+/** Money customers owe, on Home and at the top of Customers. */
 @Composable
-private fun HeroStat(label: String, value: String, dot: Color, modifier: Modifier = Modifier, masked: Boolean = false, opens: Boolean = false) {
-    val onHero = AppTheme.status.onHero
-    Column(modifier.padding(vertical = 8.dp)) {
-        Row(Modifier.heightIn(min = 18.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(8.dp).background(dot, CircleShape))
-            Spacer(Modifier.width(6.dp))
-            Text(label, style = MaterialTheme.typography.labelMedium, color = onHero.copy(alpha = 0.9f), maxLines = 1)
-            if (opens) Icon(Icons.Default.ChevronRight, contentDescription = null, tint = onHero.copy(alpha = 0.9f), modifier = Modifier.size(16.dp))
-        }
-        Spacer(Modifier.height(2.dp))
-        Text(value, style = MaterialTheme.typography.titleMedium, color = onHero, maxLines = 1, overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.maskedSemantics(masked))
-    }
-}
-
-/** Shortcut tile. [main] is the one filled with the main colour. */
-@Composable
-private fun QuickAction(label: String, icon: ImageVector, modifier: Modifier, main: Boolean = false, onClick: () -> Unit) {
-    val c = MaterialTheme.colorScheme
-    AppCard(
-        onClick = onClick, modifier = modifier, color = if (main) c.primary else c.surface,
-        contentPadding = PaddingValues(vertical = 14.dp, horizontal = 8.dp)
-    ) {
-        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-            Icon(icon, contentDescription = null, tint = if (main) c.onPrimary else c.primary, modifier = Modifier.size(24.dp))
-            Spacer(Modifier.height(6.dp))
-            Text(label, style = MaterialTheme.typography.labelLarge, color = if (main) c.onPrimary else c.onSurface, maxLines = 1)
-        }
-    }
-}
-
-@Composable
-fun MetricMiniCard(
-    title: String,
-    value: String,
-    icon: ImageVector,
-    tone: Tone,
-    modifier: Modifier = Modifier,
-    caption: String? = null,
-    hiddenValue: String? = null // money: shown instead of [value] while card figures are hidden
-) {
-    val context = LocalContext.current
-    val sensitive = hiddenValue != null
-    val masked = sensitive && !figuresShown()
-    AppCard(
-        modifier = modifier,
-        contentPadding = PaddingValues(14.dp),
-        onClick = if (sensitive) ({ FigurePrivacy.toggle(context) }) else null,
-        pattern = toneColors(tone).content.copy(alpha = if (AppTheme.status.isDark) 0.26f else 0.2f)
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            IconBadge(icon, tone = tone, size = 32.dp, iconSize = 16.dp, shape = RoundedCornerShape(10.dp))
-            Spacer(Modifier.width(8.dp))
-            Text(title, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1,
-                overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-            if (sensitive) {
-                Icon(
-                    if (masked) Icons.Default.Visibility else Icons.Default.VisibilityOff,
-                    contentDescription = if (masked) "Show amounts" else "Hide amounts",
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(18.dp)
-                )
+fun OwedCard(totalDebt: Double, debtors: List<CustomerEntity>, customerCount: Int, currency: String, modifier: Modifier = Modifier, minHeight: Dp = 158.dp) {
+    val shown = figuresShown()
+    val largest = debtors.maxByOrNull { it.currentBalance }
+    ColorCard(
+        CardSkin.ORANGE, "Owed to you", if (shown) Formatters.formatCurrency(totalDebt, currency) else maskedAmount(currency), !shown,
+        listOfNotNull(
+            CardFact("Customers owing", "${debtors.size} of $customerCount"),
+            largest?.let {
+                val name = it.name.trim().substringBefore(' ')
+                CardFact("Largest", if (shown) "$name, ${Formatters.formatCurrency(it.currentBalance, "").trim()}" else name)
             }
-        }
-        Spacer(Modifier.height(10.dp))
-        Text(if (masked) hiddenValue!! else value, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface,
-            maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.maskedSemantics(masked))
-        if (caption != null) {
-            Text(caption, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
+        ),
+        modifier, minHeight
+    )
+}
+
+@Composable
+private fun ActionTile(title: String, note: String, icon: ImageVector, iconColor: Color, modifier: Modifier, onClick: () -> Unit) {
+    AppCard(onClick = onClick, modifier = modifier) {
+        Icon(icon, contentDescription = null, tint = iconColor, modifier = Modifier.size(24.dp))
+        Spacer(Modifier.height(12.dp))
+        Text(title, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
+        Text(note, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
-}
-
-fun paymentStatusTone(status: String): Tone = when (status) {
-    "PAID" -> Tone.SUCCESS
-    "PARTIAL" -> Tone.WARNING
-    else -> Tone.DANGER
-}
-
-fun paymentStatusLabel(status: String): String = when (status) {
-    "PAID" -> "Paid"
-    "PARTIAL" -> "Partial"
-    else -> "Unpaid"
 }
 
 fun formatQty(qty: Double): String = if (qty % 1.0 == 0.0) qty.toInt().toString() else qty.toString()
 
+/** One sale in the list. Tapping it opens the receipt; everything else is in the three-dot menu. */
 @Composable
-fun SaleOrderCard(
+fun SaleRow(
     order: SaleOrderEntity,
     settings: AppSettingsEntity,
+    isToday: Boolean,
     onClickReceipt: () -> Unit,
     onWhatsAppShare: () -> Unit,
     onSendSms: () -> Unit,
     onEditOrder: (() -> Unit)? = null,
     onVoidOrder: (() -> Unit)? = null
 ) {
-    val items = remember(order.itemsJson) { Formatters.parseCartItems(order.itemsJson) }
-    val currency = settings.currencySymbol
+    val itemCount = remember(order.itemsJson) { Formatters.parseCartItems(order.itemsJson).size }
+    val c = MaterialTheme.colorScheme
+    val time = remember(order.timestamp, isToday) { SimpleDateFormat(if (isToday) "HH:mm" else "d MMM yyyy", Locale.getDefault()).format(Date(order.timestamp)) }
 
-    AppCard(
-        onClick = onClickReceipt,
-        contentPadding = PaddingValues(14.dp),
-        modifier = Modifier.testTag("sale_order_card_${order.id}")
+    Row(
+        Modifier.fillMaxWidth().clickable(onClick = onClickReceipt).padding(start = 14.dp, top = 8.dp, bottom = 8.dp)
+            .testTag("sale_order_card_${order.id}"),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Avatar(order.customerName, size = 42.dp)
-            Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f)) {
-                Text(order.customerName, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text("#${order.invoiceNumber} · ${Formatters.formatDateShort(order.timestamp)}",
-                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
-            Spacer(Modifier.width(8.dp))
-            Column(horizontalAlignment = Alignment.End) {
-                Text(Formatters.formatCurrency(order.totalAmount, currency), style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.onSurface)
-                Spacer(Modifier.height(4.dp))
-                StatusBadge(paymentStatusLabel(order.paymentStatus), paymentStatusTone(order.paymentStatus))
-            }
+        Avatar(order.customerName, size = 44.dp)
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(order.customerName, style = MaterialTheme.typography.titleSmall, color = c.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text("$time, $itemCount ${if (itemCount == 1) "item" else "items"}",
+                style = MaterialTheme.typography.bodySmall, color = c.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-
-        if (items.isNotEmpty()) {
-            Spacer(Modifier.height(10.dp))
-            Text(
-                text = items.joinToString(" · ") { "${formatQty(it.quantity)}× ${it.productName}" },
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
+        Spacer(Modifier.width(8.dp))
+        Column(horizontalAlignment = Alignment.End) {
+            Text(Formatters.formatCurrency(order.totalAmount, settings.currencySymbol), style = MaterialTheme.typography.titleSmall, color = c.onSurface)
+            val owes = order.balanceDue > 0
+            Text(if (owes) "Owes ${Formatters.formatCurrency(order.balanceDue, "").trim()}" else "Paid",
+                style = MaterialTheme.typography.bodySmall, color = if (owes) AppTheme.status.danger else AppTheme.status.success)
         }
-
-        Spacer(Modifier.height(12.dp))
-        // A part-paid sale shows how far along it is, in place of the plain divider.
-        if (order.balanceDue > 0 && order.amountPaid > 0) PaidBar(paid = order.amountPaid, owed = order.balanceDue) else HairlineDivider()
-        Spacer(Modifier.height(10.dp))
-
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                when {
-                    order.balanceDue > 0 -> Text("Balance ${Formatters.formatCurrency(order.balanceDue, currency)}",
-                        style = MaterialTheme.typography.labelLarge, color = toneColors(Tone.DANGER).content)
-                    else -> Text("Settled", style = MaterialTheme.typography.labelLarge, color = toneColors(Tone.SUCCESS).content)
-                }
-                if (order.discountAmount > 0) {
-                    Text("Discount ${Formatters.formatCurrency(order.discountAmount, currency)}",
-                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (onEditOrder != null) {
-                    CircleIconButton(Icons.Default.Edit, "Edit invoice", onEditOrder, size = 36.dp,
-                        modifier = Modifier.testTag("edit_order_button_${order.id}"))
-                }
-                CircleIconButton(Icons.Default.Share, "Share on WhatsApp", onWhatsAppShare, size = 36.dp,
-                    modifier = Modifier.testTag("whatsapp_order_button_${order.id}"))
-                CircleIconButton(Icons.Default.Sms, "Send SMS", onSendSms, size = 36.dp,
-                    modifier = Modifier.testTag("sms_order_button_${order.id}"))
-                if (onVoidOrder != null) {
-                    CircleIconButton(Icons.Default.DeleteOutline, "Void sale", onVoidOrder, tone = Tone.DANGER, size = 36.dp,
-                        modifier = Modifier.testTag("void_order_button_${order.id}"))
-                }
-            }
+        RowMenu("More for sale ${order.invoiceNumber}", Modifier.width(40.dp).testTag("sale_menu_${order.id}")) { close ->
+            RowMenuItem("Share on WhatsApp", Icons.Outlined.Share, { close(); onWhatsAppShare() }, Modifier.testTag("whatsapp_order_button_${order.id}"))
+            RowMenuItem("Send SMS", AppIcons.Message, { close(); onSendSms() }, Modifier.testTag("sms_order_button_${order.id}"))
+            if (onEditOrder != null) RowMenuItem("Edit sale", Icons.Outlined.Edit, { close(); onEditOrder() }, Modifier.testTag("edit_order_button_${order.id}"))
+            if (onVoidOrder != null) RowMenuItem("Void sale", Icons.Outlined.Delete, { close(); onVoidOrder() }, Modifier.testTag("void_order_button_${order.id}"), danger = true)
         }
     }
 }

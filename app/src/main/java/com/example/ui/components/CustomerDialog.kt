@@ -4,13 +4,13 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Notes
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.Phone
-import androidx.compose.material.icons.filled.PhoneAndroid
-import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Notes
+import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.outlined.Phone
+import androidx.compose.material.icons.outlined.PhoneAndroid
+import androidx.compose.material.icons.outlined.Warning
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -23,6 +23,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.example.ui.theme.AppTheme
 import com.example.data.model.CustomerEntity
 import com.example.ui.theme.BrandGreenPrimary
 import com.example.ui.theme.DebtRed
@@ -96,7 +97,7 @@ fun CustomerFormDialog(
                             ) {
                                 Box(contentAlignment = Alignment.Center) {
                                     Icon(
-                                        Icons.Default.Person,
+                                        Icons.Outlined.Person,
                                         contentDescription = "Customer Icon",
                                         tint = BrandGreenPrimary,
                                         modifier = Modifier.size(22.dp)
@@ -126,7 +127,7 @@ fun CustomerFormDialog(
                                 .testTag("close_customer_dialog_button")
                         ) {
                             Icon(
-                                Icons.Default.Close,
+                                Icons.Outlined.Close,
                                 contentDescription = "Close Dialog",
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -146,7 +147,7 @@ fun CustomerFormDialog(
                                 modifier = Modifier.padding(10.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Icon(Icons.Default.Warning, contentDescription = null, tint = DebtRed, modifier = Modifier.size(16.dp))
+                                Icon(Icons.Outlined.Warning, contentDescription = null, tint = DebtRed, modifier = Modifier.size(16.dp))
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text(
                                     text = "Current Outstanding Debt: ${Formatters.formatCurrency(customer.currentBalance, currencySymbol)}",
@@ -166,7 +167,7 @@ fun CustomerFormDialog(
                         label = { Text("Customer Name *") },
                         placeholder = { Text("e.g. Kwame Mensah") },
                         leadingIcon = {
-                            Icon(Icons.Default.Person, contentDescription = null, tint = BrandGreenPrimary)
+                            Icon(Icons.Outlined.Person, contentDescription = null, tint = BrandGreenPrimary)
                         },
                         keyboardOptions = KeyboardOptions(
                             capitalization = KeyboardCapitalization.Words,
@@ -188,7 +189,7 @@ fun CustomerFormDialog(
                         label = { Text("Phone Number * (for SMS)") },
                         placeholder = { Text("e.g. 0244123456") },
                         leadingIcon = {
-                            Icon(Icons.Default.Phone, contentDescription = null, tint = BrandGreenPrimary)
+                            Icon(Icons.Outlined.Phone, contentDescription = null, tint = BrandGreenPrimary)
                         },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
                         singleLine = true,
@@ -207,7 +208,7 @@ fun CustomerFormDialog(
                         label = { Text("WhatsApp Number (Optional)") },
                         placeholder = { Text("Leave blank if same as phone") },
                         leadingIcon = {
-                            Icon(Icons.Default.PhoneAndroid, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Icon(Icons.Outlined.PhoneAndroid, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                         },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
                         singleLine = true,
@@ -224,7 +225,7 @@ fun CustomerFormDialog(
                         label = { Text("Notes / Location (Optional)") },
                         placeholder = { Text("e.g. Weekly buyer, prefers delivery") },
                         leadingIcon = {
-                            Icon(Icons.Default.Notes, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Icon(Icons.Outlined.Notes, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                         },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
@@ -248,7 +249,7 @@ fun CustomerFormDialog(
                                 shape = RoundedCornerShape(12.dp),
                                 colors = ButtonDefaults.outlinedButtonColors(contentColor = DebtRed)
                             ) {
-                                Icon(Icons.Default.Delete, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Icon(Icons.Outlined.Delete, contentDescription = null, modifier = Modifier.size(16.dp))
                                 Spacer(modifier = Modifier.width(4.dp))
                                 Text("Delete", fontWeight = FontWeight.SemiBold)
                             }
@@ -287,9 +288,9 @@ fun CustomerFormDialog(
                                 .height(50.dp)
                                 .testTag("dialog_save_customer_button"),
                             shape = RoundedCornerShape(12.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = BrandGreenPrimary)
+                            colors = ButtonDefaults.buttonColors(containerColor = AppTheme.status.brand, contentColor = AppTheme.status.onBrand)
                         ) {
-                            Icon(Icons.Default.Person, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Icon(Icons.Outlined.Person, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(if (isEdit) "Save Changes" else "Save Customer", fontWeight = FontWeight.Bold)
                         }
@@ -302,7 +303,7 @@ fun CustomerFormDialog(
     // Deletion Confirmation Dialog
     if (showDeleteConfirm && customer != null && onDeleteCustomer != null) {
         val warningDebt = if (customer.currentBalance > 0) {
-            "\n\n⚠️ WARNING: This customer has an active unpaid debt of ${Formatters.formatCurrency(customer.currentBalance, currencySymbol)}."
+            "\n\nWARNING: This customer has an active unpaid debt of ${Formatters.formatCurrency(customer.currentBalance, currencySymbol)}."
         } else ""
 
         ConfirmationDialog(

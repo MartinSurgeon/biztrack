@@ -16,15 +16,13 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.takeOrElse
@@ -42,9 +40,8 @@ import androidx.compose.ui.unit.sp
 import com.example.ui.theme.AppTheme
 
 // ---------------------------------------------------------------------------
-// Design system primitives. Styled after modern React Native apps: neutral
-// grouped backgrounds, rounded cards with a small shadow (hairline edge in dark
-// mode, see Raised.kt), large bold titles, filled inputs and pill controls.
+// Design system primitives: flat rounded cards on a grained background, violet for
+// everything you can press, one colour card per screen (ColorCard.kt).
 // ---------------------------------------------------------------------------
 
 enum class Tone { NEUTRAL, PRIMARY, SUCCESS, WARNING, DANGER, INFO }
@@ -94,20 +91,17 @@ fun Modifier.pressable(enabled: Boolean = true, onClick: () -> Unit): Modifier {
 fun AppCard(
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
-    shape: Shape = RoundedCornerShape(18.dp),
+    shape: Shape = RoundedCornerShape(22.dp),
     color: Color = MaterialTheme.colorScheme.surface,
     borderColor: Color? = null,
     contentPadding: PaddingValues = PaddingValues(16.dp),
-    pattern: Color? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
     val source = remember { MutableInteractionSource() }
     val base = modifier
         .then(if (onClick != null) Modifier.pressScale(source, 0.97f) else Modifier)
         .raised(shape, color)
-        .then(if (borderColor != null && borderColor != Color.Transparent) Modifier.border(1.dp, borderColor, shape) else Modifier)
-        .clip(shape)
-        .then(if (pattern != null) Modifier.wavePattern(pattern) else Modifier)
+        .then(if (borderColor != null && borderColor != Color.Transparent) Modifier.border(2.5.dp, borderColor, shape) else Modifier)
         .then(
             if (onClick != null) Modifier.clickable(
                 interactionSource = source,
@@ -129,22 +123,23 @@ fun ScreenHeader(
     modifier: Modifier = Modifier,
     subtitle: String? = null,
     eyebrow: String? = null,
+    /** Shown under the title in place of [subtitle], when it is more than plain text. */
+    below: (@Composable () -> Unit)? = null,
     actions: @Composable RowScope.() -> Unit = {}
 ) {
     Row(
-        modifier = modifier.fillMaxWidth().padding(top = 8.dp, bottom = 4.dp),
-        verticalAlignment = Alignment.Bottom
+        modifier = modifier.fillMaxWidth().padding(top = 6.dp, bottom = 4.dp).heightIn(min = 46.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
         Column(modifier = Modifier.weight(1f)) {
             if (eyebrow != null) {
                 Text(
                     text = eyebrow,
-                    style = MaterialTheme.typography.labelMedium,
+                    style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
-                Spacer(Modifier.height(2.dp))
             }
             Text(
                 text = title,
@@ -154,13 +149,13 @@ fun ScreenHeader(
                 overflow = TextOverflow.Ellipsis
             )
             if (subtitle != null) {
-                Spacer(Modifier.height(2.dp))
                 Text(
                     text = subtitle,
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
+            if (below != null) below()
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically, content = actions)
     }
@@ -190,12 +185,12 @@ fun SectionHeader(
     }
 }
 
-/** Small uppercase caption used to label groups inside cards/forms. */
+/** Small caption used to label groups inside cards/forms. */
 @Composable
 fun Caption(text: String, modifier: Modifier = Modifier, color: Color = MaterialTheme.colorScheme.onSurfaceVariant) {
     Text(
-        text = text.uppercase(),
-        style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 0.6.sp),
+        text = text,
+        style = MaterialTheme.typography.labelMedium,
         color = color,
         modifier = modifier
     )
@@ -223,23 +218,28 @@ fun IconBadge(
     }
 }
 
-private val AvatarTones = listOf(Tone.PRIMARY, Tone.SUCCESS, Tone.WARNING, Tone.INFO, Tone.DANGER)
+/** Background and letter colours, the same in both modes: violet, orange, green. */
+private val AvatarColors = listOf(
+    Color(0xFFDFD8FF) to Color(0xFF3A22B0),
+    Color(0xFFFFDCCF) to Color(0xFF8D2C07),
+    Color(0xFFCDEEDD) to Color(0xFF075238)
+)
 
 /** Initials avatar; tone is derived from the name so it stays stable. */
 @Composable
 fun Avatar(name: String, modifier: Modifier = Modifier, size: Dp = 44.dp) {
     val initials = name.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }.take(2)
         .joinToString("") { it.first().uppercase() }.ifEmpty { "?" }
-    val t = toneColors(AvatarTones[(name.hashCode() and Int.MAX_VALUE) % AvatarTones.size])
+    val (container, letters) = AvatarColors[(name.hashCode() and Int.MAX_VALUE) % AvatarColors.size]
     Box(
-        modifier = modifier.size(size).clip(CircleShape).background(t.container),
+        modifier = modifier.size(size).clip(CircleShape).background(container),
         contentAlignment = Alignment.Center
     ) {
         Text(
             initials,
-            color = t.onContainer,
-            fontWeight = FontWeight.Bold,
-            fontSize = (size.value * 0.36f).sp
+            color = letters,
+            fontWeight = FontWeight.SemiBold,
+            fontSize = (size.value * 0.34f).sp
         )
     }
 }
@@ -277,12 +277,12 @@ fun AppButton(
     icon: ImageVector? = null,
     enabled: Boolean = true,
     loading: Boolean = false,
-    height: Dp = 52.dp
+    height: Dp = 50.dp
 ) {
     val c = MaterialTheme.colorScheme
     val s = AppTheme.status
     val (container, content) = when (variant) {
-        ButtonVariant.PRIMARY -> c.primary to c.onPrimary
+        ButtonVariant.PRIMARY -> s.brand to s.onBrand
         ButtonVariant.SECONDARY -> c.surfaceVariant to c.onSurface
         ButtonVariant.DANGER -> s.danger to s.onDanger
         ButtonVariant.SUCCESS -> s.success to s.onSuccess
@@ -295,7 +295,7 @@ fun AppButton(
         modifier = modifier
             .height(height)
             .pressScale(source)
-            .clip(RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(14.dp))
             .background(bg)
             .clickable(
                 interactionSource = source,
@@ -318,7 +318,7 @@ fun AppButton(
     }
 }
 
-/** Circular icon button with a tinted background (RN "icon pill"). */
+/** Round icon button with a tinted background. */
 @Composable
 fun CircleIconButton(
     icon: ImageVector,
@@ -327,17 +327,19 @@ fun CircleIconButton(
     modifier: Modifier = Modifier,
     tone: Tone = Tone.NEUTRAL,
     size: Dp = 40.dp,
-    solid: Boolean = false
+    solid: Boolean = false,
+    shape: Shape = CircleShape
 ) {
     val t = toneColors(tone)
-    val bg = if (solid) t.content else t.container
-    val fg = if (solid) t.onSolid else if (tone == Tone.NEUTRAL) MaterialTheme.colorScheme.onSurface else t.content
+    val brand = solid && tone == Tone.PRIMARY
+    val bg = if (brand) AppTheme.status.brand else if (solid) t.content else t.container
+    val fg = if (brand) AppTheme.status.onBrand else if (solid) t.onSolid else if (tone == Tone.NEUTRAL) MaterialTheme.colorScheme.onSurface else t.content
     val source = remember { MutableInteractionSource() }
     Box(
         modifier = modifier
             .size(size)
             .pressScale(source, 0.92f)
-            .clip(CircleShape)
+            .clip(shape)
             .background(bg)
             .clickable(interactionSource = source, indication = LocalIndication.current, onClick = onClick),
         contentAlignment = Alignment.Center
@@ -437,21 +439,21 @@ fun SearchField(
     OutlinedTextField(
         value = value,
         onValueChange = onValueChange,
-        modifier = modifier.fillMaxWidth().heightIn(min = 48.dp),
+        modifier = modifier.fillMaxWidth().heightIn(min = 48.dp).raised(RoundedCornerShape(16.dp), MaterialTheme.colorScheme.surface),
         placeholder = { Text(placeholder, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-        leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, modifier = Modifier.size(20.dp)) },
+        leadingIcon = { Icon(AppIcons.Search, contentDescription = null, modifier = Modifier.size(20.dp)) },
         trailingIcon = if (value.isNotEmpty()) {
             {
                 IconButton(onClick = { onValueChange("") }) {
-                    Icon(Icons.Default.Close, contentDescription = "Clear search", modifier = Modifier.size(18.dp))
+                    Icon(Icons.Outlined.Close, contentDescription = "Clear search", modifier = Modifier.size(18.dp))
                 }
             }
         } else null,
         singleLine = true,
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(16.dp),
         colors = appFieldColors().copy(
-            focusedContainerColor = MaterialTheme.colorScheme.surface,
-            unfocusedContainerColor = MaterialTheme.colorScheme.surface
+            focusedContainerColor = Color.Transparent,
+            unfocusedContainerColor = Color.Transparent
         ),
         textStyle = MaterialTheme.typography.bodyLarge
     )
@@ -474,29 +476,20 @@ fun <T> SegmentedControl(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
-            .background(if (AppTheme.status.isDark) c.surface else c.surfaceDim)
-            // Dark cards have the same colour as the track, so it needs an edge to show.
-            .then(if (AppTheme.status.isDark) Modifier.border(1.dp, c.outlineVariant, RoundedCornerShape(14.dp)) else Modifier)
-            .padding(3.dp),
-        horizontalArrangement = Arrangement.spacedBy(3.dp)
+            .raised(RoundedCornerShape(16.dp), c.surface)
+            // On a card of the same colour the edge is what shows where the control is.
+            .border(1.dp, c.outlineVariant, RoundedCornerShape(16.dp))
+            .padding(4.dp),
+        horizontalArrangement = Arrangement.spacedBy(2.dp)
     ) {
         options.forEach { option ->
             val isSelected = option == selected
-            val bg by animateColorAsState(
-                if (isSelected) (if (AppTheme.status.isDark) c.surfaceVariant else c.surface) else Color.Transparent,
-                label = "segBg"
-            )
+            val bg by animateColorAsState(if (isSelected) AppTheme.status.brand else Color.Transparent, label = "segBg")
             Box(
                 modifier = Modifier
                     .weight(1f)
                     .height(36.dp)
-                    .then(
-                        if (isSelected && !AppTheme.status.isDark)
-                            Modifier.shadow(2.dp, RoundedCornerShape(11.dp), ambientColor = AppTheme.status.cardShadow, spotColor = AppTheme.status.cardShadow)
-                        else Modifier
-                    )
-                    .clip(RoundedCornerShape(11.dp))
+                    .clip(RoundedCornerShape(12.dp))
                     .background(bg)
                     .clickable { onSelect(option) },
                 contentAlignment = Alignment.Center
@@ -505,8 +498,7 @@ fun <T> SegmentedControl(
                     text = label(option),
                     style = MaterialTheme.typography.labelLarge,
                     fontSize = 13.sp,
-                    fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
-                    color = if (isSelected) c.onSurface else c.onSurfaceVariant,
+                    color = if (isSelected) AppTheme.status.onBrand else c.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -515,7 +507,7 @@ fun <T> SegmentedControl(
     }
 }
 
-/** Pill chip; selected state is tinted with an outline in the main colour. */
+/** Filter chip, filled with violet while selected. */
 @Composable
 fun PillChip(
     text: String,
@@ -526,16 +518,18 @@ fun PillChip(
     count: Int? = null
 ) {
     val c = MaterialTheme.colorScheme
-    val bg by animateColorAsState(if (selected) c.primaryContainer else c.surface, label = "chipBg")
-    val fg = if (selected) c.onPrimaryContainer else c.onSurface
+    val bg by animateColorAsState(if (selected) AppTheme.status.brand else c.surface, label = "chipBg")
+    val fg = if (selected) AppTheme.status.onBrand else c.onSurface
     val source = remember { MutableInteractionSource() }
     Row(
         modifier = modifier
-            .height(38.dp)
+            .height(36.dp)
             .pressScale(source, 0.95f)
-            .clip(RoundedCornerShape(50))
+            .clip(RoundedCornerShape(12.dp))
             .background(bg)
-            .border(1.dp, if (selected) c.primary else c.outlineVariant, RoundedCornerShape(50))
+            .then(if (selected) Modifier else Modifier.grain())
+            // The edge only shows on a card, where the chip has the card's own colour.
+            .border(1.dp, if (selected) Color.Transparent else c.outlineVariant, RoundedCornerShape(12.dp))
             .clickable(interactionSource = source, indication = LocalIndication.current, onClick = onClick)
             .padding(horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -546,22 +540,42 @@ fun PillChip(
         }
         Text(text, style = MaterialTheme.typography.labelLarge, fontSize = 13.sp, color = fg, maxLines = 1)
         if (count != null) {
-            Spacer(Modifier.width(6.dp))
-            Text(
-                count.toString(),
-                style = MaterialTheme.typography.labelMedium,
-                color = if (selected) c.onPrimaryContainer else c.onSurfaceVariant
-            )
+            Spacer(Modifier.width(4.dp))
+            Text(count.toString(), style = MaterialTheme.typography.labelLarge, fontSize = 13.sp, color = fg)
         }
     }
 }
 
 @Composable
-fun ChipRow(modifier: Modifier = Modifier, content: @Composable RowScope.() -> Unit) {
+fun ChipRow(modifier: Modifier = Modifier, edge: Dp = 0.dp, content: @Composable RowScope.() -> Unit) {
     Row(
-        modifier = modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+        modifier = modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = edge),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         content = content
+    )
+}
+
+/** The three-dot button of a list row. [content] gets a function that closes the menu. */
+@Composable
+fun RowMenu(description: String, modifier: Modifier = Modifier, content: @Composable ColumnScope.(close: () -> Unit) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        IconButton(onClick = { open = true }, modifier = modifier) {
+            Icon(AppIcons.More, contentDescription = description, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
+        }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }, containerColor = MaterialTheme.colorScheme.surface,
+            shape = RoundedCornerShape(16.dp)) { content { open = false } }
+    }
+}
+
+@Composable
+fun RowMenuItem(text: String, icon: ImageVector, onClick: () -> Unit, modifier: Modifier = Modifier, danger: Boolean = false) {
+    val color = if (danger) AppTheme.status.danger else MaterialTheme.colorScheme.onSurface
+    DropdownMenuItem(
+        text = { Text(text, style = MaterialTheme.typography.bodyLarge, color = color) },
+        leadingIcon = { Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(20.dp)) },
+        onClick = onClick,
+        modifier = modifier
     )
 }
 
@@ -659,25 +673,18 @@ fun PaidBar(
     owed: Double,
     modifier: Modifier = Modifier,
     masked: Boolean = false,
-    paidColor: Color = AppTheme.status.success,
+    paidColor: Color = AppTheme.status.progress,
     owedColor: Color = MaterialTheme.colorScheme.outlineVariant,
-    height: Dp = 6.dp
+    height: Dp = 8.dp
 ) {
     val total = paid + owed
     val target = if (masked || total <= 0.0) 0f else (paid / total).toFloat().coerceIn(0f, 1f)
     val share by animateFloatAsState(target, label = "paidShare")
     val description = if (masked) "Amount hidden" else "${(target * 100).toInt()}% paid"
-    Row(
-        modifier = modifier.fillMaxWidth().height(height).semantics { contentDescription = description },
-        horizontalArrangement = Arrangement.spacedBy(3.dp)
-    ) {
-        val shape = RoundedCornerShape(50)
-        if (masked || total <= 0.0) {
-            Box(Modifier.weight(1f).fillMaxHeight().clip(shape).background(paidColor.copy(alpha = 0.25f)))
-        } else {
-            if (share > 0.005f) Box(Modifier.weight(share).fillMaxHeight().clip(shape).background(paidColor))
-            if (share < 0.995f) Box(Modifier.weight(1f - share).fillMaxHeight().clip(shape).background(owedColor))
-        }
+    val shape = RoundedCornerShape(50)
+    Box(modifier.fillMaxWidth().height(height).clip(shape).background(if (masked) paidColor.copy(alpha = 0.25f) else owedColor)
+        .semantics { contentDescription = description }) {
+        if (share > 0.005f) Box(Modifier.fillMaxWidth(share).fillMaxHeight().clip(shape).background(paidColor))
     }
 }
 

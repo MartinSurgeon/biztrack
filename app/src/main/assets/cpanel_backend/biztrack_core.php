@@ -42,10 +42,10 @@ const BT_RECEIPT_COLORS = [
 ];
 
 const BT_OCCASIONS = [
-    'CHRISTMAS' => ['Christmas', 'Merry Christmas!', '🎄'],
-    'NEW_YEAR' => ['New Year', 'Happy New Year!', '🎉'],
-    'EASTER' => ['Easter', 'Happy Easter!', '🐣'],
-    'EID' => ['Eid', 'Eid Mubarak!', '🌙'],
+    'CHRISTMAS' => ['Christmas', 'Merry Christmas!'],
+    'NEW_YEAR' => ['New Year', 'Happy New Year!'],
+    'EASTER' => ['Easter', 'Happy Easter!'],
+    'EID' => ['Eid', 'Eid Mubarak!'],
 ];
 
 /** The saved look, with defaults for anything not chosen yet. 'occasion' is '' while the greeting is off. */
@@ -59,7 +59,6 @@ function bt_receipt_look(array $settings): array {
         'color' => $color, 'hex' => BT_RECEIPT_COLORS[$color][1],
         'occasion' => $on ? $occasion : '',
         'greeting' => $on ? (trim((string)($settings['seasonalMessage'] ?? '')) ?: BT_OCCASIONS[$occasion][1]) : '',
-        'emoji' => BT_OCCASIONS[$occasion][2],
     ];
 }
 

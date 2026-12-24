@@ -14,6 +14,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.foundation.layout.Column
 import androidx.test.core.app.ApplicationProvider
 import com.example.ui.components.AppearanceCard
+import com.example.ui.components.CardSkin
 import com.example.ui.components.PaidBar
 import com.example.ui.theme.AppTheme
 import com.example.ui.theme.MyApplicationTheme
@@ -55,7 +56,8 @@ class ThemeTest {
                 add(Triple("onSurfaceVariant on $name", c.onSurfaceVariant, bg))
                 add(Triple("primary on $name", c.primary, bg))
             }
-            add(Triple("unselected segment", c.onSurfaceVariant, if (dark) c.surface else c.surfaceDim))
+            add(Triple("button and selected chip", s.onBrand, s.brand))
+            add(Triple("tab bar", c.onSurfaceVariant, s.navBar)); add(Triple("current tab", c.primary, s.navBar))
             add(Triple("onPrimary", c.onPrimary, c.primary))
             add(Triple("onPrimaryContainer", c.onPrimaryContainer, c.primaryContainer))
             add(Triple("primary on its container", c.primary, c.primaryContainer))
@@ -67,13 +69,16 @@ class ThemeTest {
             add(Triple("danger", s.danger, c.surface)); add(Triple("onDanger", s.onDanger, s.danger))
             add(Triple("onDangerContainer", s.onDangerContainer, s.dangerContainer))
             add(Triple("info", s.info, c.surface)); add(Triple("onInfoContainer", s.onInfoContainer, s.infoContainer))
-            add(Triple("hero label", s.onHero.copy(alpha = 0.85f), s.hero))
+            for (k in CardSkin.entries) {
+                // The small labels never reach the innermost circle; the title does not either.
+                for ((part, bg) in listOf("base" to k.base, "outer circle" to k.outer)) {
+                    add(Triple("${k.name} label on $part", k.label, bg)); add(Triple("${k.name} text on $part", k.text, bg))
+                }
+            }
         }
         val shapes = listOf(
-            Triple("hero owed bar", s.heroOwed, s.hero),
-            Triple("paid bar", s.success, c.surface),
-            Triple("selected chip edge", c.primary, c.background)
-        )
+            Triple("edge of a product in the cart", c.primary, c.background)
+        ) + CardSkin.entries.map { Triple("${it.name} large amount and eye on the inner circle", it.text, it.inner) }
         val failures = text.filter { ratio(it.second, it.third) < 4.5 }.map { "${it.first} ${ratio(it.second, it.third)}" } +
             shapes.filter { ratio(it.second, it.third) < 3.0 }.map { "${it.first} ${ratio(it.second, it.third)}" }
         assertTrue("Too little contrast (dark=$dark): $failures", failures.isEmpty())

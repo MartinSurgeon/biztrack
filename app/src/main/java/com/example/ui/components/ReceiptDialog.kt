@@ -10,7 +10,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -77,13 +77,13 @@ fun ReceiptDialog(
                 val file = DigitalReceiptGenerator.generateReceiptBitmap(context, order, settings)
                 if (file == null) Toast.makeText(context, "Could not create the receipt image", Toast.LENGTH_SHORT).show()
                 else DigitalReceiptGenerator.shareDigitalFile(context, file, "image/png",
-                    "🧾 Receipt #${order.invoiceNumber} from ${settings.businessName}", targetPhone, viaWhatsApp)
+                    "Receipt #${order.invoiceNumber} from ${settings.businessName}", targetPhone, viaWhatsApp)
             }
             ShareFormat.PDF -> {
                 val file = DigitalReceiptGenerator.generateReceiptPdf(context, order, settings)
                 if (file == null) Toast.makeText(context, "Could not create the PDF", Toast.LENGTH_SHORT).show()
                 else DigitalReceiptGenerator.shareDigitalFile(context, file, "application/pdf",
-                    "📄 Receipt #${order.invoiceNumber} from ${settings.businessName}", targetPhone, viaWhatsApp)
+                    "Receipt #${order.invoiceNumber} from ${settings.businessName}", targetPhone, viaWhatsApp)
             }
             ShareFormat.TEXT -> SmsService.shareViaWhatsApp(context, targetPhone, Formatters.buildWhatsAppReceipt(order, settings))
         }
@@ -109,11 +109,11 @@ fun ReceiptDialog(
                             maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     if (onEditOrder != null) {
-                        CircleIconButton(Icons.Default.Edit, "Edit invoice", { onDismiss(); onEditOrder(order) },
+                        CircleIconButton(Icons.Outlined.Edit, "Edit invoice", { onDismiss(); onEditOrder(order) },
                             modifier = Modifier.testTag("receipt_edit_invoice_button"))
                         Spacer(Modifier.width(8.dp))
                     }
-                    CircleIconButton(Icons.Default.Close, "Close receipt", onDismiss, modifier = Modifier.testTag("close_receipt_button"))
+                    CircleIconButton(Icons.Outlined.Close, "Close receipt", onDismiss, modifier = Modifier.testTag("close_receipt_button"))
                 }
 
                 Spacer(Modifier.height(16.dp))
@@ -198,7 +198,7 @@ fun ReceiptDialog(
                             .toggleable(look.greetingOn, role = Role.Switch, onValueChange = onToggleSeasonalGreeting)
                             .testTag("seasonal_greeting_switch"),
                         subtitle = "“${look.wording}” on all receipts. Change the wording in Settings.",
-                        icon = Icons.Default.Celebration,
+                        icon = Icons.Outlined.Celebration,
                         trailing = { Switch(look.greetingOn, onCheckedChange = null) }
                     )
                 }
@@ -206,7 +206,7 @@ fun ReceiptDialog(
                 if (owing && onRecordPayment != null) {
                     Spacer(Modifier.height(12.dp))
                     AppButton(
-                        "Record a payment", { onRecordPayment(order) }, variant = ButtonVariant.SUCCESS, icon = Icons.Default.Payments,
+                        "Record a payment", { onRecordPayment(order) }, variant = ButtonVariant.SUCCESS, icon = Icons.Outlined.Payments,
                         modifier = Modifier.fillMaxWidth().testTag("receipt_record_installment_button")
                     )
                 }
@@ -232,17 +232,17 @@ fun ReceiptDialog(
                     colors = ButtonDefaults.buttonColors(containerColor = WhatsAppSolid, contentColor = Color.White),
                     shape = RoundedCornerShape(16.dp)
                 ) {
-                    Icon(Icons.Default.Chat, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Icon(Icons.Outlined.Chat, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
                     Text("Send on WhatsApp", style = MaterialTheme.typography.labelLarge)
                 }
 
                 Spacer(Modifier.height(8.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    AppButton("SMS", { onSendSms(order) }, variant = ButtonVariant.SECONDARY, icon = Icons.Default.Sms, height = 46.dp,
+                    AppButton("SMS", { onSendSms(order) }, variant = ButtonVariant.SECONDARY, icon = Icons.Outlined.Sms, height = 46.dp,
                         modifier = Modifier.weight(1f).testTag("send_sms_receipt_button"))
                     AppButton("Other apps", { if (format == ShareFormat.TEXT) format = ShareFormat.IMAGE; share(viaWhatsApp = false) },
-                        variant = ButtonVariant.SECONDARY, icon = Icons.Default.Share, height = 46.dp, modifier = Modifier.weight(1f))
+                        variant = ButtonVariant.SECONDARY, icon = Icons.Outlined.Share, height = 46.dp, modifier = Modifier.weight(1f))
                 }
             }
         }

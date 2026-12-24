@@ -58,7 +58,7 @@ object Formatters {
         val items = parseCartItems(order.itemsJson)
         val sb = StringBuilder()
 
-        sb.append("🧾 *${settings.businessName.uppercase()}*\n")
+        sb.append("*${settings.businessName.uppercase()}*\n")
         if (settings.businessTagline.isNotBlank()) {
             sb.append("_${settings.businessTagline}_\n")
         }
@@ -75,30 +75,30 @@ object Formatters {
         sb.append("────────────────────\n")
         val subtotal = items.sumOf { it.lineTotal }
         if (order.discountAmount > 0) {
-            sb.append("🛒 *Subtotal:* ${formatCurrency(subtotal, settings.currencySymbol)}\n")
-            sb.append("🏷️ *Discount Granted:* -${formatCurrency(order.discountAmount, settings.currencySymbol)}\n")
-            sb.append("💰 *TOTAL (Discounted):* *${formatCurrency(order.totalAmount, settings.currencySymbol)}*\n")
+            sb.append("*Subtotal:* ${formatCurrency(subtotal, settings.currencySymbol)}\n")
+            sb.append("*Discount Granted:* -${formatCurrency(order.discountAmount, settings.currencySymbol)}\n")
+            sb.append("*TOTAL (Discounted):* *${formatCurrency(order.totalAmount, settings.currencySymbol)}*\n")
         } else {
-            sb.append("💰 *TOTAL:* ${formatCurrency(order.totalAmount, settings.currencySymbol)}\n")
+            sb.append("*TOTAL:* ${formatCurrency(order.totalAmount, settings.currencySymbol)}\n")
         }
-        sb.append("💵 *PAID:* ${formatCurrency(order.amountPaid, settings.currencySymbol)}\n")
+        sb.append("*PAID:* ${formatCurrency(order.amountPaid, settings.currencySymbol)}\n")
 
         if (order.balanceDue > 0) {
             val statusLabel = if (order.amountPaid > 0) "PARTIAL (Owing)" else "UNPAID (Owing)"
-            sb.append("⚠️ *BALANCE DUE:* *${formatCurrency(order.balanceDue, settings.currencySymbol)}* ($statusLabel)\n")
+            sb.append("*BALANCE DUE:* *${formatCurrency(order.balanceDue, settings.currencySymbol)}* ($statusLabel)\n")
         } else {
-            sb.append("✅ *STATUS:* PAID IN FULL\n")
+            sb.append("*STATUS:* PAID IN FULL\n")
         }
 
         if (settings.momoPaymentDetails.isNotBlank()) {
-            sb.append("💳 MoMo: ${settings.momoPaymentDetails}\n")
+            sb.append("MoMo: ${settings.momoPaymentDetails}\n")
         }
         if (settings.businessPhone.isNotBlank()) {
-            sb.append("📞 Tel: ${settings.businessPhone}\n")
+            sb.append("Tel: ${settings.businessPhone}\n")
         }
         sb.append("━━━━━━━━━━━━━━━━━━━━\n")
         val look = settings.receiptLook()
-        look.greeting?.let { sb.append("${look.occasion.emoji} *$it*\n") }
+        look.greeting?.let { sb.append("*$it*\n") }
         sb.append("_Thank YOU for choosing OUR PRODUCT._")
 
         return sb.toString()
@@ -114,22 +114,22 @@ object Formatters {
     ): String {
         val sb = StringBuilder()
         sb.append("━━━━━━━━━━━━━━━━━━━━\n")
-        sb.append("🐔 *${settings.businessName.uppercase()}*\n")
-        sb.append("✨ _\"${settings.businessTagline}\"_\n")
+        sb.append("*${settings.businessName.uppercase()}*\n")
+        sb.append("_\"${settings.businessTagline}\"_\n")
         sb.append("━━━━━━━━━━━━━━━━━━━━\n")
-        sb.append("📑 *CUSTOMER STATEMENT*\n")
-        sb.append("👤 Customer: *${customer.name}*\n")
-        sb.append("📞 Phone: ${customer.phone}\n")
-        sb.append("📅 Date: ${formatDate(System.currentTimeMillis())}\n")
+        sb.append("*CUSTOMER STATEMENT*\n")
+        sb.append("Customer: *${customer.name}*\n")
+        sb.append("Phone: ${customer.phone}\n")
+        sb.append("Date: ${formatDate(System.currentTimeMillis())}\n")
         sb.append("────────────────────\n")
-        sb.append("📊 *SUMMARY:*\n")
+        sb.append("*SUMMARY:*\n")
         sb.append("• Total Purchases: ${formatCurrency(customer.totalPurchases, settings.currencySymbol)}\n")
         sb.append("• Total Paid: ${formatCurrency(customer.totalPaid, settings.currencySymbol)}\n")
         
         if (customer.currentBalance > 0) {
-            sb.append("⚠️ *CURRENT OUTSTANDING DEBT:* *${formatCurrency(customer.currentBalance, settings.currencySymbol)}*\n")
+            sb.append("*CURRENT OUTSTANDING DEBT:* *${formatCurrency(customer.currentBalance, settings.currencySymbol)}*\n")
         } else {
-            sb.append("✅ *CURRENT BALANCE:* Cleared (0.00)\n")
+            sb.append("*CURRENT BALANCE:* Cleared (0.00)\n")
         }
 
         if (orders.isNotEmpty()) {
@@ -143,10 +143,10 @@ object Formatters {
 
         sb.append("────────────────────\n")
         if (settings.momoPaymentDetails.isNotBlank()) {
-            sb.append("💳 *Payment Info:*\n${settings.momoPaymentDetails}\n")
+            sb.append("*Payment Info:*\n${settings.momoPaymentDetails}\n")
         }
         if (settings.businessPhone.isNotBlank()) {
-            sb.append("📞 Contact: ${settings.businessPhone}\n")
+            sb.append("Contact: ${settings.businessPhone}\n")
         }
         sb.append("\n_Thank YOU for choosing OUR PRODUCT._\n")
         sb.append("━━━━━━━━━━━━━━━━━━━━")

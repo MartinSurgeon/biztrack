@@ -28,8 +28,8 @@ object NotificationHelper {
     const val EXTRA_CUSTOMER_ID = "extra_customer_id"
 
     // Primary Brand Forest Green
-    private const val BRAND_COLOR = 0xFF0F5563.toInt()
-    private const val DEBT_RED_COLOR = 0xFFDC2626.toInt()
+    private const val BRAND_COLOR = 0xFF4B32C9.toInt()
+    private const val DEBT_RED_COLOR = 0xFFB3380F.toInt()
 
     /**
      * Set up Notification Channels for Android 8.0+ (API 26+)
@@ -170,7 +170,7 @@ object NotificationHelper {
             )
             setTextViewText(
                 R.id.notif_exp_footer_note,
-                "📱 Tap to view order details, print digital receipt, or share via WhatsApp"
+                "Tap to view order details, print digital receipt, or share via WhatsApp"
             )
         }
 
@@ -185,7 +185,7 @@ object NotificationHelper {
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setContentIntent(pendingIntent)
             .addAction(R.drawable.ic_stat_app, "+ New Sale", newSalePendingIntent)
-            .addAction(R.drawable.ic_stat_app, "👥 Customers", debtorsPendingIntent)
+            .addAction(R.drawable.ic_stat_app, "Customers", debtorsPendingIntent)
             .setAutoCancel(true)
             .build()
 
@@ -220,7 +220,7 @@ object NotificationHelper {
 
         val isCleared = remainingBalance <= 0.001
         val balanceSummary = if (isCleared) {
-            "🎉 Balance Cleared (GH₵ 0.00)"
+            "Balance Cleared (GH₵ 0.00)"
         } else {
             "Remaining Debt: $currencySymbol ${String.format("%.2f", remainingBalance)}"
         }
@@ -250,7 +250,7 @@ object NotificationHelper {
             )
             setTextViewText(
                 R.id.notif_exp_footer_note,
-                "📱 Customer ledger updated. Tap to open Debtors list & send SMS confirmation."
+                "Customer ledger updated. Tap to open Debtors list & send SMS confirmation."
             )
         }
 
