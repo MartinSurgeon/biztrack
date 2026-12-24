@@ -5,7 +5,7 @@ notifications and cloud sync to a PHP/MySQL (cPanel) backend that also serves a 
 Generic for any business (shops, services, food, farms). Legacy poultry categories are kept for old data. ~18k lines.
 
 - Package: `com.example` · applicationId `com.aistudio.naadriel.farm` · minSdk 24 / targetSdk 36
-- Stack: Compose + Material3, Room (KSP, DB version 6), WorkManager, Retrofit/OkHttp/Moshi, Coil, Firebase (AI, AppCheck), Roborazzi/Robolectric tests
+- Stack: Compose + Material3, Room (KSP, DB version 9), WorkManager, Retrofit/OkHttp/Moshi, Coil, Firebase (AI, AppCheck), Roborazzi/Robolectric tests
 - Secrets: `.env` (gitignored; template `.env.example`), release keystore via env `KEYSTORE_PATH`/`STORE_PASSWORD`/`KEY_PASSWORD`
 
 ## Root
@@ -22,7 +22,7 @@ Generic for any business (shops, services, food, farms). Legacy poultry categori
 | `MainActivity.kt` | Entry point; `Screen` enum (Home, Customers, Sell, Products, Settings — enum names are deep-link targets) + custom `AppTabBar` with raised center Sell button; handles widget/notification intents |
 | `data/model/Models.kt` | Room entities: `ProductEntity`, `InventoryLogEntity`, `CustomerEntity`, `SaleOrderEntity`, `PaymentEntity`, `AppSettingsEntity`; enums `ProductCategory` (generic categories + `legacy` farm ones, `labelFor`), `CommonUnits`, `PaymentStatus`, `PaymentMethod`; `CartItem` |
 | `data/model/BackupModels.kt` | JSON backup/restore shapes |
-| `data/local/AppDatabase.kt` | Room DB (v6) + migrations |
+| `data/local/AppDatabase.kt` | Room DB (v9) + migrations |
 | `data/local/Daos.kt` | `ProductDao`, `CustomerDao`, `SaleOrderDao`, `PaymentDao`, `AppSettingsDao`, `InventoryLogDao` |
 | `data/repository/FarmRepository.kt` | Single repository over DAOs, sale/payment/stock logic |
 | `data/remote/CloudSyncService.kt` | `pushToCloud`, `pullFromCloud`, `testConnection` against `sync.php` |
@@ -31,10 +31,11 @@ Generic for any business (shops, services, food, farms). Legacy poultry categori
 | `ui/viewmodel/FarmViewModel.kt` | Main ViewModel (1076 lines) – app state and actions |
 | `ui/screens/` | `SalesDashboardScreen`, `NewSaleScreen`, `CustomersDebtScreen`, `ProductsCatalogScreen`, `SettingsScreen` (largest, 1610 lines) |
 | `ui/components/AppUi.kt` | **Design system**: `AppCard`, `ScreenHeader`, `SectionHeader`, `AppButton`, `CircleIconButton`, `AppTextField`, `SearchField`, `SegmentedControl`, `PillChip`/`ChipRow`, `StatusBadge`, `Avatar`, `IconBadge`, `Banner`, `EmptyState`, `ListRow`, `Tone`, `pressScale` |
-| `ui/components/` | Dialogs/widgets: `CustomerDialog`, `EditInvoiceDialog`, `ReceiptDialog`, `RecordPaymentDialog`, `SmsPreviewDialog`, `ConfirmationDialog`, `CustomerPaymentHistoryComponent`, `ProductImageView` |
+| `ui/components/` | Dialogs/widgets: `CustomerDialog`, `EditInvoiceDialog`, `ReceiptDialog`, `ReceiptDesignCard` (receipt colour + seasonal greeting, in Settings), `RecordPaymentDialog`, `SmsPreviewDialog`, `ConfirmationDialog`, `CustomerPaymentHistoryComponent`, `ProductImageView` |
 | `ui/theme/` | `Color` (zinc + indigo `Palette`, theme-aware `StatusColors` via `AppTheme.status`; legacy names like `FarmGreen`/`DebtRed` resolve per theme), `Theme` (full light/dark schemes, AA contrast), `Type` (system sans) |
 | `util/DatabaseBackupHelper.kt` | Local DB export/import |
 | `util/DigitalReceiptGenerator.kt` | Receipt rendering/sharing |
+| `util/ReceiptStyle.kt` | Receipt look: `ReceiptColor`, `SeasonalOccasion`, `ReceiptLook` (read with `settings.receiptLook()`), `SantaHat`. To add a colour or occasion, change it here **and** in `biztrack_core.php`; `ReceiptStyleTest` fails if they differ |
 | `util/Formatters.kt` | Currency/date formatting |
 | `util/NotificationHelper.kt` | Notifications (custom collapsed/expanded layouts) |
 | `util/work/` | `BackupWorkScheduler` + `DatabaseBackupWorker` (scheduled backups); `SmsWorkScheduler` + `SmsOnlineGhWorker` (queued SMS) |
@@ -63,6 +64,6 @@ UI screens → `FarmViewModel` → `FarmRepository` → Room DAOs (`AppDatabase`
 - The release signing config reads env vars; the debug config expects `debug.keystore` in the root (gitignored).
 
 ## UI conventions
-- Build screens from `ui/components/AppUi.kt`; never hardcode `Color(0x…)` or `Color.White` in UI — use `MaterialTheme.colorScheme` or `AppTheme.status` (both switch for dark mode).
+- Build screens from `ui/components/AppUi.kt`; never hardcode `Color(0x…)` or `Color.White` in UI — use `MaterialTheme.colorScheme` or `AppTheme.status` (both switch for dark mode). Exception: the receipt itself uses the owner's `ReceiptColor` plus black, white and grey, so it looks the same on every phone.
 - Text on a solid fill uses its `on*` pair (`onPrimary`, `status.onSuccess`, …).
 - Screenshot tests: `ScreensScreenshotTest` renders Home/Products/Customers in light + dark into `app/src/test/screenshots/` (`gradle :app:testDebugUnitTest -Proborazzi.test.record=true`; runs on SDK 35 because SDK 36 Robolectric needs Java 21).

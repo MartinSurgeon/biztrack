@@ -48,7 +48,7 @@ Works for any kind of business (shop, salon, restaurant, repairs, farm…), in l
 - **Products**: Goods or services in any category, selling and cost price (margin shown automatically), add or remove stock, and low-stock alerts.
 - **Customers**: Everyone you sell to, who owes what, one-click "Collect" payments, and WhatsApp payment reminders pre-filled with the balance.
 - **Payments** and **Stock history**: A searchable record of every payment received and every stock change.
-- **Settings**: Business name, tagline, phone, location, payment instructions and currency, with a live receipt preview.
+- **Settings**: Business name, tagline, phone, location, payment instructions and currency, plus the receipt's colour and an optional seasonal greeting (Christmas adds a Santa hat), with a live receipt preview.
 
 Keyboard shortcuts: `N` new sale · `/` search · `Esc` close dialogs.
 

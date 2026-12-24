@@ -668,7 +668,9 @@ fun SummaryLine(
         Text(
             value,
             style = if (emphasize) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.titleSmall,
-            color = valueColor
+            color = valueColor,
+            textAlign = TextAlign.End,
+            modifier = Modifier.padding(start = 12.dp)
         )
     }
 }

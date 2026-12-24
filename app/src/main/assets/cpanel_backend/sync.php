@@ -270,7 +270,12 @@ if (strtoupper($action) === 'PULL') {
             'cloudAutoSyncOnSale' => isset($settingsRow['cloudAutoSyncOnSale']) ? (bool)$settingsRow['cloudAutoSyncOnSale'] : false,
             'lastCloudSyncTime'   => (int)($settingsRow['lastCloudSyncTime'] ?? 0),
             'lastCloudSyncStatus' => (string)($settingsRow['lastCloudSyncStatus'] ?? 'Synced'),
-            'updatedAt'           => (int)($settingsRow['updatedAt'] ?? 0)
+            'updatedAt'           => (int)($settingsRow['updatedAt'] ?? 0),
+            // null = never chosen here, so the phone keeps its own
+            'receiptColor'        => $settingsRow['receiptColor'] ?? null,
+            'seasonalGreeting'    => isset($settingsRow['seasonalGreeting']) ? (bool)$settingsRow['seasonalGreeting'] : null,
+            'seasonalOccasion'    => $settingsRow['seasonalOccasion'] ?? null,
+            'seasonalMessage'     => $settingsRow['seasonalMessage'] ?? null
         ];
 
         echo json_encode([

@@ -97,6 +97,8 @@ object Formatters {
             sb.append("📞 Tel: ${settings.businessPhone}\n")
         }
         sb.append("━━━━━━━━━━━━━━━━━━━━\n")
+        val look = settings.receiptLook()
+        look.greeting?.let { sb.append("${look.occasion.emoji} *$it*\n") }
         sb.append("_Thank YOU for choosing OUR PRODUCT._")
 
         return sb.toString()

@@ -23,7 +23,7 @@ import java.io.File
         AppSettingsEntity::class,
         DeletedRecordEntity::class
     ],
-    version = 8,
+    version = 9,
     exportSchema = true
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -125,6 +125,16 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        // v9: receipt colour and seasonal greeting. Nullable on purpose (see AppSettingsEntity).
+        val MIGRATION_8_9 = object : Migration(8, 9) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                safeExec(db, "ALTER TABLE app_settings ADD COLUMN receiptColor TEXT")
+                safeExec(db, "ALTER TABLE app_settings ADD COLUMN seasonalGreeting INTEGER")
+                safeExec(db, "ALTER TABLE app_settings ADD COLUMN seasonalOccasion TEXT")
+                safeExec(db, "ALTER TABLE app_settings ADD COLUMN seasonalMessage TEXT")
+            }
+        }
+
         val MIGRATION_1_6 = object : Migration(1, 6) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 MIGRATION_1_2.migrate(db)
@@ -168,7 +178,7 @@ abstract class AppDatabase : RoomDatabase() {
                     "naadriel_farm_db"
                 )
                 .addMigrations(
-                    MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8,
+                    MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9,
                     MIGRATION_1_6, MIGRATION_2_6, MIGRATION_3_6, MIGRATION_4_6
                 )
                 .addCallback(DatabaseCallback(appContext))

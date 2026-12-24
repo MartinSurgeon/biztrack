@@ -465,7 +465,8 @@ fun MainAppContent(
                     viewModel.orderForPayment.value = targetOrder
                     viewModel.customerForPayment.value = cust
                 }
-            }
+            },
+            onToggleSeasonalGreeting = viewModel::setSeasonalGreeting
         )
     }
 

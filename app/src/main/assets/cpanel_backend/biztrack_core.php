@@ -18,7 +18,7 @@ if (defined('BIZTRACK_CORE')) return;
 define('BIZTRACK_CORE', 1);
 
 /** Bump when the schema changes; upgrades then run once instead of on every request. */
-const BT_SCHEMA_VERSION = 4;
+const BT_SCHEMA_VERSION = 5;
 
 /** Web-created records use IDs from 1e15 upward; phones use lower ranges (RecordIds.kt). */
 const WEB_ID_BASE = 1000000000000000;
@@ -26,6 +26,56 @@ const WEB_ID_BASE = 1000000000000000;
 const BT_SYNC_TABLES = ['products', 'customers', 'sales_orders', 'payments'];
 
 function bt_now_ms(): int { return (int)round(microtime(true) * 1000); }
+
+// ---------------------------------------------------------------------------
+// Receipt look: one accent colour and a seasonal greeting, chosen in Settings.
+// Same lists and hat as the app's util/ReceiptStyle.kt; its ReceiptStyleTest checks they match.
+// ---------------------------------------------------------------------------
+
+const BT_RECEIPT_COLORS = [
+    'INDIGO' => ['Indigo', '#4F46E5'],
+    'BLUE' => ['Blue', '#0369A1'],
+    'GREEN' => ['Green', '#047857'],
+    'RED' => ['Red', '#BE123C'],
+    'ORANGE' => ['Orange', '#B45309'],
+    'BLACK' => ['Black', '#27272A'],
+];
+
+const BT_OCCASIONS = [
+    'CHRISTMAS' => ['Christmas', 'Merry Christmas!', '🎄'],
+    'NEW_YEAR' => ['New Year', 'Happy New Year!', '🎉'],
+    'EASTER' => ['Easter', 'Happy Easter!', '🐣'],
+    'EID' => ['Eid', 'Eid Mubarak!', '🌙'],
+];
+
+/** The saved look, with defaults for anything not chosen yet. 'occasion' is '' while the greeting is off. */
+function bt_receipt_look(array $settings): array {
+    $color = (string)($settings['receiptColor'] ?? '');
+    $occasion = (string)($settings['seasonalOccasion'] ?? '');
+    if (!isset(BT_RECEIPT_COLORS[$color])) $color = 'INDIGO';
+    if (!isset(BT_OCCASIONS[$occasion])) $occasion = 'CHRISTMAS';
+    $on = !empty($settings['seasonalGreeting']);
+    return [
+        'color' => $color, 'hex' => BT_RECEIPT_COLORS[$color][1],
+        'occasion' => $on ? $occasion : '',
+        'greeting' => $on ? (trim((string)($settings['seasonalMessage'] ?? '')) ?: BT_OCCASIONS[$occasion][1]) : '',
+        'emoji' => BT_OCCASIONS[$occasion][2],
+    ];
+}
+
+/** Santa hat for the round logo; put it inside the logo element, which it covers and sticks out of. */
+function bt_santa_hat(): string {
+    $cone = 'M14 58 C15 32 30 8 54 6 C78 4 94 20 97 46 L82 58 Q48 46 14 58 Z';
+    $fold = 'M97 46 C88 31 70 21 50 21 C63 28 71 41 73 56 L82 58 L97 48 Z';
+    $brim = 'M12 62 Q48 50 84 62';
+    return '<svg class="santa-hat" viewBox="0 0 100 100" aria-hidden="true">'
+        . '<g transform="translate(58.3 10.85) rotate(12) scale(.98) translate(-48 -58)" fill="none" stroke-linecap="round" stroke-linejoin="round">'
+        // White edge all round, so the hat stands out on any receipt colour, red included.
+        . '<path d="' . $cone . '" stroke="#fff" stroke-width="6"/><path d="' . $brim . '" stroke="#fff" stroke-width="21"/><circle cx="98" cy="50" r="12" fill="#fff"/>'
+        . '<path d="' . $cone . '" fill="#D62839"/><path d="' . $fold . '" fill="#A91D2D"/>'
+        . '<path d="' . $brim . '" stroke="#C9D1E0" stroke-width="15" transform="translate(0 2.6)"/><path d="' . $brim . '" stroke="#fff" stroke-width="15"/>'
+        . '<circle cx="98" cy="52" r="9" fill="#C9D1E0"/><circle cx="98" cy="50" r="8.8" fill="#fff"/></g></svg>';
+}
 
 // ---------------------------------------------------------------------------
 // Schema
@@ -128,7 +178,11 @@ function bt_ensure_schema(PDO $db): void {
             businessLocation VARCHAR(255) DEFAULT '',
             momoPaymentDetails VARCHAR(255) DEFAULT '',
             currencySymbol VARCHAR(20) DEFAULT 'GH₵',
-            updatedAt BIGINT NOT NULL DEFAULT 0
+            updatedAt BIGINT NOT NULL DEFAULT 0,
+            receiptColor VARCHAR(32) NULL,
+            seasonalGreeting TINYINT(1) NULL,
+            seasonalOccasion VARCHAR(32) NULL,
+            seasonalMessage VARCHAR(255) NULL
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
         CREATE TABLE IF NOT EXISTS deleted_records (
@@ -172,7 +226,9 @@ function bt_ensure_schema(PDO $db): void {
             'lastSmsTimestamp' => "BIGINT NULL", 'updatedAt' => "BIGINT NOT NULL DEFAULT 0",
         ],
         'payments' => ['updatedAt' => "BIGINT NOT NULL DEFAULT 0"],
-        'app_settings' => ['updatedAt' => "BIGINT NOT NULL DEFAULT 0"],
+        // NULL = never chosen, so an app that doesn't know these yet can't wipe the choice.
+        'app_settings' => ['updatedAt' => "BIGINT NOT NULL DEFAULT 0", 'receiptColor' => "VARCHAR(32) NULL",
+            'seasonalGreeting' => "TINYINT(1) NULL", 'seasonalOccasion' => "VARCHAR(32) NULL", 'seasonalMessage' => "VARCHAR(255) NULL"],
     ];
     foreach ($columns as $table => $cols) {
         foreach ($cols as $col => $def) {
@@ -202,7 +258,7 @@ function bt_ensure_schema(PDO $db): void {
     // upgrade runs again on the next request once the problem is fixed.
     $missing = [];
     foreach (['products' => ['updatedAt'], 'customers' => ['updatedAt', 'openingBalance', 'openingPurchases', 'currentBalance', 'totalPurchases'],
-              'sales_orders' => ['updatedAt', 'balanceDue', 'totalAmount'], 'payments' => ['updatedAt'], 'app_settings' => ['updatedAt']] as $table => $cols) {
+              'sales_orders' => ['updatedAt', 'balanceDue', 'totalAmount'], 'payments' => ['updatedAt'], 'app_settings' => ['updatedAt', 'receiptColor', 'seasonalGreeting', 'seasonalOccasion', 'seasonalMessage']] as $table => $cols) {
         $have = array_column($db->query("SHOW COLUMNS FROM `$table`")->fetchAll(PDO::FETCH_ASSOC), 'Field');
         foreach ($cols as $col) if (!in_array($col, $have, true)) $missing[] = "$table.$col";
     }
@@ -461,16 +517,7 @@ function bt_merge_backup(PDO $db, array $b): array {
             $upd = (int)($st['updatedAt'] ?? 0);
             $cur = (int)($db->query("SELECT COALESCE(MAX(updatedAt), 0) FROM app_settings WHERE id = 1")->fetchColumn());
             if (bt_is_newer($upd, $cur)) {
-                $db->prepare("INSERT INTO app_settings (id, businessName, businessTagline, businessPhone, businessLocation, momoPaymentDetails, currencySymbol, updatedAt)
-                              VALUES (1, ?, ?, ?, ?, ?, ?, ?)
-                              ON DUPLICATE KEY UPDATE businessName = VALUES(businessName), businessTagline = VALUES(businessTagline),
-                                businessPhone = VALUES(businessPhone), businessLocation = VALUES(businessLocation),
-                                momoPaymentDetails = VALUES(momoPaymentDetails), currencySymbol = VALUES(currencySymbol), updatedAt = VALUES(updatedAt)")
-                   ->execute([
-                       (string)($st['businessName'] ?? 'My Business'), (string)($st['businessTagline'] ?? ''),
-                       (string)($st['businessPhone'] ?? ''), (string)($st['businessLocation'] ?? ''),
-                       (string)($st['momoPaymentDetails'] ?? ''), (string)($st['currencySymbol'] ?? 'GH₵'), $upd,
-                   ]);
+                bt_save_settings($db, $st, $upd);
             }
         }
 
@@ -482,6 +529,25 @@ function bt_merge_backup(PDO $db, array $b): array {
     }
     foreach (array_unique($removedPhotos) as $u) bt_forget_product_image($db, $u);
     return $stats;
+}
+
+/** Saves the settings row. A missing receipt look keeps the stored one: the sender predates it or never chose one. */
+function bt_save_settings(PDO $db, array $st, int $updatedAt): void {
+    $db->prepare("INSERT INTO app_settings (id, businessName, businessTagline, businessPhone, businessLocation, momoPaymentDetails, currencySymbol, updatedAt,
+                    receiptColor, seasonalGreeting, seasonalOccasion, seasonalMessage)
+                  VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                  ON DUPLICATE KEY UPDATE businessName = VALUES(businessName), businessTagline = VALUES(businessTagline),
+                    businessPhone = VALUES(businessPhone), businessLocation = VALUES(businessLocation),
+                    momoPaymentDetails = VALUES(momoPaymentDetails), currencySymbol = VALUES(currencySymbol), updatedAt = VALUES(updatedAt),
+                    receiptColor = COALESCE(VALUES(receiptColor), receiptColor), seasonalGreeting = COALESCE(VALUES(seasonalGreeting), seasonalGreeting),
+                    seasonalOccasion = COALESCE(VALUES(seasonalOccasion), seasonalOccasion), seasonalMessage = COALESCE(VALUES(seasonalMessage), seasonalMessage)")
+       ->execute([
+           (string)($st['businessName'] ?? 'My Business'), (string)($st['businessTagline'] ?? ''),
+           (string)($st['businessPhone'] ?? ''), (string)($st['businessLocation'] ?? ''),
+           (string)($st['momoPaymentDetails'] ?? ''), (string)($st['currencySymbol'] ?? 'GH₵'), $updatedAt,
+           $st['receiptColor'] ?? null, isset($st['seasonalGreeting']) ? (int)$st['seasonalGreeting'] : null,
+           $st['seasonalOccasion'] ?? null, $st['seasonalMessage'] ?? null,
+       ]);
 }
 
 /** INSERT a row from a column => value map (names are code-defined, never user input). */

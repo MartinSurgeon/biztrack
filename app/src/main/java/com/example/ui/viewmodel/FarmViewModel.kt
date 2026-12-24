@@ -768,6 +768,13 @@ class FarmViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /** Turns the seasonal greeting on receipts on or off, from the receipt itself. */
+    fun setSeasonalGreeting(on: Boolean) {
+        viewModelScope.launch {
+            repository.saveSettings(repository.getSettingsDirect().copy(seasonalGreeting = on, updatedAt = System.currentTimeMillis()))
+        }
+    }
+
     // ==========================================
     // Database Backup & Restore Operations
     // ==========================================

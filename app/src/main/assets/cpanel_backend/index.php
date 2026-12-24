@@ -172,6 +172,16 @@ function initials(string $name): string {
     return $out ?: '?';
 }
 
+/** Top of a receipt: logo (with a Santa hat at Christmas) and business details. data-rc marks what the preview in Settings updates. */
+function receiptHead(array $s, array $look): string {
+    $contact = implode(' · ', array_filter([$s['businessPhone'] ?? '', $s['businessLocation'] ?? '']));
+    return '<div class="rc-head' . ($look['occasion'] === 'CHRISTMAS' ? ' hat' : '') . '">'
+        . '<div class="rc-logo"><span data-rc="initials">' . e(initials((string)$s['businessName'])) . '</span>' . bt_santa_hat() . '</div>'
+        . '<div class="text-lg font-bold leading-snug" data-rc="name">' . e($s['businessName']) . '</div>'
+        . '<div class="text-sm" data-rc="tagline">' . e($s['businessTagline'] ?? '') . '</div>'
+        . '<div class="text-sm" data-rc="contact">' . e($contact) . '</div></div>';
+}
+
 function avatarTone(string $name): string {
     $tones = ['primary', 'success', 'warning', 'info', 'danger'];
     return $tones[abs(crc32($name)) % count($tones)];
@@ -268,7 +278,7 @@ function renderHead(string $title): void { ?>
 </script>
 <script src="https://cdn.tailwindcss.com/3.4.16"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
   /* ---------- Design tokens (WCAG AA for every text/background pair) ---------- */
   :root, [data-theme="light"] {
@@ -508,11 +518,48 @@ function renderHead(string $title): void { ?>
   .stepper input { width: 46px; text-align: center; background: transparent; font-weight: 600; font-variant-numeric: tabular-nums; border: 0; }
   .stepper input:focus { outline: none; }
 
+  /* ---------- Receipt: one accent colour (--rc, chosen in Settings), the rest black, white and grey ---------- */
+  .rc { --rc-tint: #f4f4f5; --rc-deep: var(--rc); --rc-script: var(--rc); position: relative; }
+  [data-theme="dark"] .rc { --rc-script: var(--text); }
+  @supports (color: color-mix(in srgb, red 10%, #fff)) {
+    .rc { --rc-tint: color-mix(in srgb, var(--rc) 10%, #fff); --rc-deep: color-mix(in srgb, var(--rc) 75%, #000); }
+    [data-theme="dark"] .rc { --rc-script: color-mix(in srgb, var(--rc) 40%, #fff); }
+  }
+  .rc-head { padding: 24px 24px 20px; text-align: center; background: var(--rc); color: #fff; }
+  .rc-head.hat { padding-top: 44px; }
+  .rc-logo { position: relative; display: flex; align-items: center; justify-content: center; width: 58px; height: 58px; margin: 0 auto 12px;
+             border-radius: 999px; background: var(--rc-tint); color: var(--rc); font-size: 21px; font-weight: 700; }
+  .santa-hat { display: none; position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  .rc-head.hat .santa-hat { display: block; }
+  .rc-close { position: absolute; top: 14px; right: 14px; background: rgba(255, 255, 255, .18); color: #fff; }
+  .rc-close:hover { background: rgba(255, 255, 255, .3); }
+  .rc-dash { border-top: 1px dashed var(--border-strong); }
+  .rc-row { display: flex; justify-content: space-between; gap: 16px; }
+  .rc-row > dd { min-width: 0; text-align: right; font-weight: 500; overflow-wrap: anywhere; }
+  .rc-pill { display: inline-block; padding: 4px 12px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--text); color: var(--surface); }
+  .rc-pill.paid { background: var(--rc-tint); color: var(--rc-deep); }
+  .rc-due { padding: 14px 16px; border-radius: 14px; background: var(--text); color: var(--surface); }
+  .rc-greeting { font: 700 30px/1.2 'Dancing Script', cursive; color: var(--rc-script); text-wrap: balance; overflow-wrap: anywhere; }
+  .rc-greeting:empty { display: none; }
+  .rc-swatch { position: relative; width: 44px; height: 44px; padding: 5px; border-radius: 999px; cursor: pointer; }
+  .rc-swatch input { position: absolute; opacity: 0; }
+  .rc-swatch span { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; border-radius: 999px; color: #fff; }
+  [data-theme="dark"] .rc-swatch span { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .35); } /* or black vanishes on the dark card */
+  .rc-swatch svg { opacity: 0; }
+  .rc-swatch:has(input:checked) { box-shadow: inset 0 0 0 2px var(--text); }
+  .rc-swatch:has(input:checked) svg { opacity: 1; }
+  .rc-swatch:has(input:focus-visible), .seg > label:has(input:focus-visible) { outline: 3px solid var(--ring); outline-offset: 1px; }
+
   @media print {
+    :root, [data-theme="dark"], [data-theme="dark"] .rc { /* paper is white in dark mode too */
+      --bg: #fff; --text: #09090b; --muted: #52525b; --subtle: #71717a; --surface: #fff; --surface-2: #f4f4f5; --border-strong: #d4d4d8; --rc-script: var(--rc); }
+    .rc * { -webkit-print-color-adjust: exact; print-color-adjust: exact; } /* keep the coloured blocks behind white text */
     body * { visibility: hidden; }
+    body :not(:has(#receiptModal), #receiptModal, #receiptModal *) { display: none !important; } /* or the page behind prints as blank sheets */
     #receiptModal, #receiptModal * { visibility: visible; }
-    #receiptModal { position: absolute; inset: 0; background: #fff; display: block !important; backdrop-filter: none; }
-    #receiptModal .modal-panel { box-shadow: none; max-height: none; border-radius: 0; color: #000; background: #fff; }
+    #receiptModal { position: absolute; inset: 0; padding: 0; background: #fff; display: block !important; backdrop-filter: none; }
+    #receiptModal .modal-panel { box-shadow: none; max-height: none; border-radius: 0; color: #000; background: #fff; margin: 0 auto; zoom: .8; }
+    .rc-due, .rc tr { break-inside: avoid; }
     .no-print { display: none !important; }
   }
 </style>
@@ -802,6 +849,7 @@ $settings = $stmt->fetch() ?: [
     'currencySymbol' => 'GH₵'
 ];
 $currency = $settings['currencySymbol'] ?: 'GH₵';
+$look = bt_receipt_look($settings);
 
 // Built-in key, an existing category, or a new name the user typed (same rules as the app).
 $validCategory = function (string $c) use ($CATEGORIES, $LEGACY_CATEGORIES): string {
@@ -1213,20 +1261,28 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     // E. SETTINGS UPDATE
     if ($action === 'update_settings') {
-        $bName = trim($_POST['businessName'] ?? '') ?: 'My Business';
-        $bTagline = trim($_POST['businessTagline'] ?? '');
-        $bPhone = trim($_POST['businessPhone'] ?? '');
-        $bLocation = trim($_POST['businessLocation'] ?? '');
-        $mMomo = trim($_POST['momoPaymentDetails'] ?? '');
-        $cSymbol = trim($_POST['currencySymbol'] ?? '') ?: 'GH₵';
-
-        $db->prepare("INSERT INTO app_settings (id, businessName, businessTagline, businessPhone, businessLocation, momoPaymentDetails, currencySymbol, updatedAt)
-                      VALUES (1, ?, ?, ?, ?, ?, ?, ?)
-                      ON DUPLICATE KEY UPDATE businessName = VALUES(businessName), businessTagline = VALUES(businessTagline),
-                        businessPhone = VALUES(businessPhone), businessLocation = VALUES(businessLocation),
-                        momoPaymentDetails = VALUES(momoPaymentDetails), currencySymbol = VALUES(currencySymbol), updatedAt = VALUES(updatedAt)")
-           ->execute([$bName, $bTagline, $bPhone, $bLocation, $mMomo, $cSymbol, bt_now_ms()]);
-        $redirect('settings', 'Business details saved.');
+        $new = [
+            'businessName' => trim($_POST['businessName'] ?? '') ?: 'My Business',
+            'businessTagline' => trim($_POST['businessTagline'] ?? ''),
+            'businessPhone' => trim($_POST['businessPhone'] ?? ''),
+            'businessLocation' => trim($_POST['businessLocation'] ?? ''),
+            'momoPaymentDetails' => trim($_POST['momoPaymentDetails'] ?? ''),
+            'currencySymbol' => trim($_POST['currencySymbol'] ?? '') ?: 'GH₵',
+        ];
+        // An untouched receipt look isn't sent as a choice, so it can't overrule one made on a phone.
+        $color = $_POST['receiptColor'] ?? '';
+        $occasion = $_POST['seasonalGreeting'] ?? ''; // '' = off
+        $message = mb_substr(trim($_POST['seasonalMessage'] ?? ''), 0, 60);
+        if ([$color, $occasion, $message] !== [$look['color'], $look['occasion'], (string)($settings['seasonalMessage'] ?? '')]) {
+            $new += [
+                'receiptColor' => isset(BT_RECEIPT_COLORS[$color]) ? $color : null,
+                'seasonalGreeting' => isset(BT_OCCASIONS[$occasion]),
+                'seasonalOccasion' => isset(BT_OCCASIONS[$occasion]) ? $occasion : null, // off keeps the last one for next time
+                'seasonalMessage' => $message,
+            ];
+        }
+        bt_save_settings($db, $new, bt_now_ms());
+        $redirect('settings', 'Settings saved.');
     }
 }
 
@@ -2287,33 +2343,43 @@ elseif ($tab === 'sales'):
 
         <!-- Receipt -->
         <div class="modal" id="receiptModal" role="dialog" aria-modal="true" aria-labelledby="rcptTitle">
-            <div class="modal-panel">
-                <div class="p-6 sm:p-8">
-                    <div class="flex items-start justify-between gap-4">
-                        <div>
-                            <div class="caption"><?= e($settings['businessName']) ?></div>
-                            <h2 id="rcptTitle" class="text-2xl font-extrabold mt-1 tracking-tight"></h2>
-                            <p id="rcptDate" class="muted text-sm mt-0.5"></p>
-                        </div>
-                        <button type="button" class="icon-btn no-print" data-close aria-label="Close"><?= icon('x', 'ic-sm') ?></button>
+            <div class="modal-panel rc" style="--rc: <?= $look['hex'] ?>">
+                <?= receiptHead($settings, $look) ?>
+                <button type="button" class="icon-btn rc-close no-print" data-close aria-label="Close"><?= icon('x', 'ic-sm') ?></button>
+                <div class="p-6 sm:px-8">
+                    <h2 id="rcptTitle" class="sr-only"></h2>
+                    <div class="text-center">
+                        <div class="text-sm muted">Total</div>
+                        <div id="rcptHero" class="text-4xl font-extrabold tracking-tight tnum mb-2"></div>
+                        <span id="rcptStatus" class="rc-pill"></span>
                     </div>
-                    <div class="soft p-4 mt-5 flex items-center gap-3">
-                        <span id="rcptAvatar" class="avatar bg-tone-primary"></span>
-                        <div class="min-w-0"><div id="rcptCustomer" class="font-semibold truncate"></div><div id="rcptPhone" class="text-sm muted"></div></div>
-                        <span id="rcptStatus" class="badge ml-auto"></span>
-                    </div>
-                    <table class="w-full text-sm mt-5 tnum">
-                        <thead><tr class="muted text-xs"><th class="text-left font-semibold pb-2">Item</th><th class="text-right font-semibold pb-2">Qty</th><th class="text-right font-semibold pb-2">Amount</th></tr></thead>
-                        <tbody id="rcptItems"></tbody>
-                    </table>
-                    <dl class="mt-4 pt-4 divider space-y-2 text-sm tnum">
-                        <div class="flex justify-between" id="rcptDiscRow"><dt class="muted">Discount</dt><dd id="rcptDisc"></dd></div>
-                        <div class="flex justify-between text-base"><dt class="font-semibold">Total</dt><dd id="rcptTotal" class="font-extrabold"></dd></div>
-                        <div class="flex justify-between"><dt class="muted">Paid · <span id="rcptMethod"></span></dt><dd id="rcptPaid"></dd></div>
-                        <div class="flex justify-between" id="rcptBalRow"><dt class="font-semibold text-danger">Balance due</dt><dd id="rcptBal" class="font-bold text-danger"></dd></div>
+                    <dl class="rc-dash mt-5 pt-4 space-y-2 text-sm">
+                        <div class="rc-row"><dt class="muted">Receipt no.</dt><dd id="rcptNo"></dd></div>
+                        <div class="rc-row"><dt class="muted">Date</dt><dd id="rcptDate"></dd></div>
+                        <div class="rc-row"><dt class="muted">Customer</dt><dd><div id="rcptCustomer"></div><div id="rcptPhone" class="muted font-normal"></div></dd></div>
+                        <div class="rc-row"><dt class="muted">Payment</dt><dd id="rcptMethod"></dd></div>
                     </dl>
+                    <div class="rc-dash mt-4 pt-2.5">
+                        <table class="w-full text-sm tnum">
+                            <thead class="sr-only"><tr><th>Item</th><th>Amount</th></tr></thead>
+                            <tbody id="rcptItems"></tbody>
+                        </table>
+                    </div>
+                    <dl class="rc-dash mt-2.5 pt-4 space-y-2 text-sm tnum">
+                        <div class="rc-row" id="rcptSubRow"><dt class="muted">Subtotal</dt><dd id="rcptSub"></dd></div>
+                        <div class="rc-row" id="rcptDiscRow"><dt class="muted">Discount</dt><dd id="rcptDisc"></dd></div>
+                        <div class="rc-row text-base"><dt class="font-bold">Total</dt><dd id="rcptTotal" class="!font-bold"></dd></div>
+                        <div class="rc-row"><dt class="muted">Paid</dt><dd id="rcptPaid"></dd></div>
+                    </dl>
+                    <div class="rc-due mt-4" id="rcptBalRow">
+                        <div class="flex flex-wrap justify-between items-baseline gap-x-4"><span class="text-sm font-semibold">Balance due</span><span id="rcptBal" class="text-xl font-bold tnum whitespace-nowrap"></span></div>
+                        <?php if (!empty($settings['momoPaymentDetails'])): ?>
+                            <div class="text-sm mt-2"><span class="opacity-80">How to pay</span><div class="font-semibold"><?= e($settings['momoPaymentDetails']) ?></div></div>
+                        <?php endif; ?>
+                    </div>
                     <p id="rcptNotes" class="soft p-3 text-sm mt-4 hidden"></p>
-                    <p class="text-center text-xs subtle mt-6">Thank YOU for choosing OUR PRODUCT.<?= $settings['businessPhone'] ? ' · ' . e($settings['businessPhone']) : '' ?></p>
+                    <p class="rc-greeting text-center mt-6 -mb-4"><?= e($look['greeting']) ?></p>
+                    <p class="text-center text-sm font-semibold mt-6">Thank YOU for choosing OUR PRODUCT.</p>
                     <div class="flex gap-2 mt-6 no-print">
                         <button type="button" class="btn btn-secondary flex-1" onclick="window.print()"><?= icon('printer', 'ic-sm') ?> Print</button>
                         <a id="rcptWhatsapp" class="btn btn-success flex-1" target="_blank" rel="noopener"><?= icon('chat', 'ic-sm') ?> WhatsApp</a>
@@ -2400,36 +2466,40 @@ elseif ($tab === 'sales'):
         <script>
         (function () {
             const cur = <?= json_encode($currency) ?>, biz = <?= json_encode($settings['businessName']) ?>;
+            const greeting = <?= json_encode($look['greeting'] ? "{$look['emoji']} *{$look['greeting']}*" : '', JSON_HEX_TAG) ?>;
             const fmt = n => cur + ' ' + Number(n).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
             const $ = id => document.getElementById(id);
             function open(o) {
                 $('rcptTitle').textContent = 'Receipt #' + o.invoice;
+                $('rcptNo').textContent = o.invoice;
                 $('rcptDate').textContent = o.date;
                 $('rcptCustomer').textContent = o.customer || 'Walk-in customer';
                 $('rcptPhone').textContent = o.phone || '';
-                $('rcptAvatar').textContent = (o.customer || '?').trim().split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase();
-                const st = $('rcptStatus'); st.className = 'badge ml-auto tone-' + o.tone; st.textContent = o.status;
+                const owing = o.balance > 0.009;
+                $('rcptStatus').classList.toggle('paid', !owing);
+                $('rcptStatus').textContent = !owing ? 'Paid' : o.paid > 0.009 ? 'Part paid · ' + fmt(o.balance) + ' due' : 'Unpaid';
                 const body = $('rcptItems'); body.innerHTML = '';
                 o.items.forEach(i => {
                     const tr = document.createElement('tr');
-                    tr.innerHTML = '<td class="py-1.5 pr-2"><div class="font-medium"></div><div class="text-xs muted"></div></td><td class="py-1.5 text-right whitespace-nowrap"></td><td class="py-1.5 text-right whitespace-nowrap font-medium"></td>';
+                    tr.innerHTML = '<td class="py-1.5 pr-3"><div class="font-medium"></div><div class="text-xs muted"></div></td><td class="py-1.5 text-right align-top whitespace-nowrap font-medium"></td>';
                     tr.querySelector('.font-medium').textContent = i.name;
-                    tr.querySelector('.text-xs').textContent = fmt(i.price) + (i.unit ? ' / ' + i.unit : '');
-                    tr.children[1].textContent = (Math.round(i.qty * 100) / 100);
-                    tr.children[2].textContent = fmt(i.total);
+                    tr.querySelector('.text-xs').textContent = (Math.round(i.qty * 100) / 100) + ' × ' + fmt(i.price) + (i.unit ? ' / ' + i.unit : '');
+                    tr.children[1].textContent = fmt(i.total);
                     body.appendChild(tr);
                 });
+                $('rcptSubRow').classList.toggle('hidden', !(o.discount > 0));
                 $('rcptDiscRow').classList.toggle('hidden', !(o.discount > 0));
+                $('rcptSub').textContent = fmt(o.items.reduce((sum, i) => sum + i.total, 0));
                 $('rcptDisc').textContent = '− ' + fmt(o.discount);
-                $('rcptTotal').textContent = fmt(o.total);
+                $('rcptHero').textContent = $('rcptTotal').textContent = fmt(o.total);
                 $('rcptPaid').textContent = fmt(o.paid);
                 $('rcptMethod').textContent = o.method;
-                $('rcptBalRow').classList.toggle('hidden', !(o.balance > 0.009));
+                $('rcptBalRow').classList.toggle('hidden', !owing);
                 $('rcptBal').textContent = fmt(o.balance);
                 $('rcptNotes').classList.toggle('hidden', !o.notes);
                 $('rcptNotes').textContent = o.notes;
                 const lines = ['*' + biz + '* · Receipt #' + o.invoice, o.date, ''].concat(o.items.map(i => (Math.round(i.qty * 100) / 100) + ' × ' + i.name + ' = ' + fmt(i.total)))
-                    .concat(['', 'Total: ' + fmt(o.total), 'Paid: ' + fmt(o.paid)]).concat(o.balance > 0.009 ? ['Balance due: ' + fmt(o.balance)] : []).concat(['', 'Thank YOU for choosing OUR PRODUCT.']);
+                    .concat(['', 'Total: ' + fmt(o.total), 'Paid: ' + fmt(o.paid)]).concat(owing ? ['Balance due: ' + fmt(o.balance)] : []).concat([''], greeting ? [greeting] : [], ['Thank YOU for choosing OUR PRODUCT.']);
                 const phone = (o.phone || '').replace(/\D/g, '').replace(/^0/, '233');
                 $('rcptWhatsapp').href = 'https://wa.me/' + phone + '?text=' + encodeURIComponent(lines.join('\n'));
                 $('rcptEdit').onclick = () => { closeModal($('receiptModal')); editSale(o); };
@@ -3108,31 +3178,56 @@ elseif ($tab === 'settings'): ?>
                 <h2 class="section-title">Business profile</h2>
                 <div>
                     <label class="label" for="s_name">Business name</label>
-                    <input class="input" id="s_name" name="businessName" value="<?= e($settings['businessName']) ?>" required data-preview="name">
+                    <input class="input" id="s_name" name="businessName" value="<?= e($settings['businessName']) ?>" required>
                 </div>
                 <div>
                     <label class="label" for="s_tag">Tagline</label>
-                    <input class="input" id="s_tag" name="businessTagline" value="<?= e($settings['businessTagline']) ?>" placeholder="e.g. Quality you can trust" data-preview="tagline">
+                    <input class="input" id="s_tag" name="businessTagline" value="<?= e($settings['businessTagline']) ?>" placeholder="e.g. Quality you can trust">
                 </div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                         <label class="label" for="s_phone">Phone</label>
-                        <input class="input" id="s_phone" name="businessPhone" value="<?= e($settings['businessPhone']) ?>" inputmode="tel" data-preview="phone">
+                        <input class="input" id="s_phone" name="businessPhone" value="<?= e($settings['businessPhone']) ?>" inputmode="tel">
                     </div>
                     <div>
                         <label class="label" for="s_cur">Currency symbol</label>
-                        <input class="input" id="s_cur" name="currencySymbol" value="<?= e($currency) ?>" list="curList" data-preview="currency">
+                        <input class="input" id="s_cur" name="currencySymbol" value="<?= e($currency) ?>" list="curList">
                         <datalist id="curList"><option value="GH₵"><option value="₦"><option value="KSh"><option value="$"><option value="€"><option value="£"><option value="R"><option value="CFA"></datalist>
                     </div>
                 </div>
                 <div>
                     <label class="label" for="s_loc">Location</label>
-                    <input class="input" id="s_loc" name="businessLocation" value="<?= e($settings['businessLocation']) ?>" placeholder="Town, street or landmark" data-preview="location">
+                    <input class="input" id="s_loc" name="businessLocation" value="<?= e($settings['businessLocation']) ?>" placeholder="Town, street or landmark">
                 </div>
                 <div>
                     <label class="label" for="s_pay">Payment instructions</label>
-                    <input class="input" id="s_pay" name="momoPaymentDetails" value="<?= e($settings['momoPaymentDetails']) ?>" placeholder="e.g. MoMo 024 123 4567 (Ama's Shop) · Bank: …" data-preview="pay">
+                    <input class="input" id="s_pay" name="momoPaymentDetails" value="<?= e($settings['momoPaymentDetails']) ?>" placeholder="e.g. MoMo 024 123 4567 (Ama's Shop) · Bank: …">
                     <p class="hint">Added to payment reminders so customers know how to pay you.</p>
+                </div>
+
+                <h2 class="section-title pt-3">Receipt design</h2>
+                <fieldset>
+                    <legend class="label">Colour</legend>
+                    <div class="flex flex-wrap gap-1.5">
+                        <?php foreach (BT_RECEIPT_COLORS as $key => [$label, $hex]): ?>
+                            <label class="rc-swatch" title="<?= $label ?>"><input type="radio" name="receiptColor" value="<?= $key ?>" aria-label="<?= $label ?>" <?= $key === $look['color'] ? 'checked' : '' ?>><span style="background:<?= $hex ?>"><?= icon('check', 'ic-sm') ?></span></label>
+                        <?php endforeach; ?>
+                    </div>
+                </fieldset>
+                <fieldset>
+                    <legend class="label">Seasonal greeting</legend>
+                    <div class="scroll-x">
+                        <div class="seg">
+                            <?php foreach (['' => ['Off']] + BT_OCCASIONS as $key => [$label]): ?>
+                                <label><input type="radio" name="seasonalGreeting" value="<?= $key ?>" <?= $key === $look['occasion'] ? 'checked' : '' ?>><?= $label ?></label>
+                            <?php endforeach; ?>
+                        </div>
+                    </div>
+                    <p class="hint">Stays on receipts until you turn it off. Christmas also puts a Santa hat on your logo.</p>
+                </fieldset>
+                <div id="s_msgRow" <?= $look['occasion'] ? '' : 'hidden' ?>>
+                    <label class="label" for="s_msg">Your own message (optional)</label>
+                    <input class="input" id="s_msg" name="seasonalMessage" maxlength="60" value="<?= e($settings['seasonalMessage'] ?? '') ?>" placeholder="<?= e(BT_OCCASIONS[$look['occasion']][1] ?? '') ?>">
                 </div>
                 <div class="flex items-center gap-3 pt-2">
                     <button type="submit" class="btn btn-primary" id="settingsSave" disabled><?= icon('check', 'ic-sm') ?> Save changes</button>
@@ -3143,15 +3238,21 @@ elseif ($tab === 'settings'): ?>
             <div class="lg:col-span-2 space-y-5">
                 <section class="card card-pad">
                     <div class="caption mb-4">Receipt preview</div>
-                    <div class="soft p-5 text-center">
-                        <div class="avatar bg-tone-primary mx-auto mb-3" style="width:48px;height:48px" id="pv_init"><?= e(initials($settings['businessName'])) ?></div>
-                        <div class="font-bold text-lg" id="pv_name"><?= e($settings['businessName']) ?></div>
-                        <div class="text-sm muted" id="pv_tagline"><?= e($settings['businessTagline']) ?></div>
-                        <div class="text-xs subtle mt-1"><span id="pv_location"><?= e($settings['businessLocation']) ?></span> <span id="pv_phone"><?= e($settings['businessPhone']) ?></span></div>
-                        <div class="divider my-4"></div>
-                        <div class="flex justify-between text-sm tnum"><span class="muted">2 × Sample item</span><span><span class="pv_cur"><?= e($currency) ?></span> 50.00</span></div>
-                        <div class="flex justify-between font-bold mt-2 tnum"><span>Total</span><span><span class="pv_cur"><?= e($currency) ?></span> 50.00</span></div>
-                        <div class="text-xs muted mt-4" id="pv_pay"><?= e($settings['momoPaymentDetails']) ?></div>
+                    <div class="soft rc overflow-hidden" id="rcPreview" data-theme="light" style="--rc: <?= $look['hex'] ?>; --rc-script: var(--rc); color: var(--text)"><!-- paper is white in dark mode too -->
+                        <?= receiptHead($settings, $look) ?>
+                        <div class="p-5 text-center tnum">
+                            <?php $cur = '<span data-rc="currency">' . e($currency) . '</span>'; ?>
+                            <div class="text-sm muted">Total</div>
+                            <div class="text-3xl font-extrabold tracking-tight mb-2"><?= $cur ?> 50.00</div>
+                            <span class="rc-pill">Part paid · <?= $cur ?> 20.00 due</span>
+                            <div class="rc-dash mt-4 pt-3 flex justify-between text-sm"><span>2 × Sample item</span><span class="font-medium"><?= $cur ?> 50.00</span></div>
+                            <div class="rc-due mt-4 text-left">
+                                <div class="flex justify-between items-baseline"><span class="text-sm font-semibold">Balance due</span><span class="text-lg font-bold"><?= $cur ?> 20.00</span></div>
+                                <div class="text-sm font-semibold mt-1" data-rc="pay"><?= e($settings['momoPaymentDetails']) ?></div>
+                            </div>
+                            <p class="rc-greeting mt-5 -mb-2" data-rc="greeting"><?= e($look['greeting']) ?></p>
+                            <p class="text-sm font-semibold mt-5">Thank YOU for choosing OUR PRODUCT.</p>
+                        </div>
                     </div>
                 </section>
                 <section class="card card-pad space-y-3">
@@ -3165,13 +3266,22 @@ elseif ($tab === 'settings'): ?>
         <script>
         (function () {
             const f = document.getElementById('settingsForm'), save = document.getElementById('settingsSave'), state = document.getElementById('settingsState');
-            const initial = new FormData(f);
-            const map = { name: 'pv_name', tagline: 'pv_tagline', phone: 'pv_phone', location: 'pv_location', pay: 'pv_pay' };
+            const initial = new FormData(f), pv = document.getElementById('rcPreview'), msg = document.getElementById('s_msg');
+            const colors = <?= json_encode(array_map(fn($c) => $c[1], BT_RECEIPT_COLORS)) ?>, greetings = <?= json_encode(array_map(fn($o) => $o[1], BT_OCCASIONS)) ?>;
+            const val = name => f.elements[name].value.trim();
+            const put = (key, text) => pv.querySelectorAll('[data-rc="' + key + '"]').forEach(n => n.textContent = text);
             f.addEventListener('input', e => {
-                const k = e.target.dataset.preview;
-                if (k === 'currency') document.querySelectorAll('.pv_cur').forEach(n => n.textContent = e.target.value || 'GH₵');
-                else if (map[k]) document.getElementById(map[k]).textContent = e.target.value;
-                if (k === 'name') document.getElementById('pv_init').textContent = e.target.value.trim().split(/\s+/).slice(0, 2).map(w => w[0] || '').join('').toUpperCase() || '?';
+                const occasion = val('seasonalGreeting');
+                if (e.target.name === 'seasonalGreeting' && occasion) msg.value = ''; // a message for one occasion rarely fits the next
+                put('name', val('businessName')); put('tagline', val('businessTagline')); put('pay', val('momoPaymentDetails'));
+                put('contact', [val('businessPhone'), val('businessLocation')].filter(Boolean).join(' · '));
+                put('initials', val('businessName').split(/\s+/).slice(0, 2).map(w => w[0] || '').join('').toUpperCase() || '?');
+                put('currency', val('currencySymbol') || 'GH₵');
+                put('greeting', occasion ? val('seasonalMessage') || greetings[occasion] : '');
+                pv.style.setProperty('--rc', colors[val('receiptColor')]);
+                pv.querySelector('.rc-head').classList.toggle('hat', occasion === 'CHRISTMAS');
+                document.getElementById('s_msgRow').hidden = !occasion;
+                msg.placeholder = greetings[occasion] || '';
                 const dirty = [...new FormData(f).entries()].some(([key, v]) => initial.get(key) !== v);
                 save.disabled = !dirty;
                 state.textContent = dirty ? 'You have unsaved changes' : 'No unsaved changes';
@@ -3287,7 +3397,7 @@ elseif ($tab === 'settings'): ?>
         const m = document.getElementById(id);
         m.classList.add('open');
         document.body.style.overflow = 'hidden';
-        setTimeout(() => { const f = m.querySelector('input:not([type=hidden]):not([readonly]), select, textarea, button:not([data-close])'); if (f) f.focus(); }, 60);
+        setTimeout(() => { const f = m.querySelector('input:not([type=hidden]):not([readonly]), select, textarea, button:not([data-close])'); if (f) f.focus({ preventScroll: true }); }, 60);
     }
     function closeModal(m) {
         m.classList.remove('open');

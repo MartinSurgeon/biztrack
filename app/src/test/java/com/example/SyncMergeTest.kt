@@ -9,6 +9,11 @@ import com.example.data.model.*
 import com.example.data.repository.FarmRepository
 import com.example.util.DatabaseBackupHelper
 import com.example.util.Formatters
+import com.example.util.ReceiptColor
+import com.example.util.ReceiptLook
+import com.example.util.SeasonalOccasion
+import com.example.util.receiptLook
+import com.example.util.withReceiptLook
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -100,6 +105,23 @@ class SyncMergeTest {
         val local = db.customerDao().getCustomerById(cid)!!
         DatabaseBackupHelper.restoreDatabase(db, BackupData(customers = listOf(local.copy(address = "Old address", updatedAt = local.updatedAt - 10_000))))
         assertEquals("Madina", db.customerDao().getCustomerById(cid)!!.address)
+    }
+
+    @Test fun receipt_look_follows_the_newest_choice() = runBlocking {
+        val look = ReceiptLook(ReceiptColor.GREEN, greetingOn = true, SeasonalOccasion.NEW_YEAR, "Cheers!")
+        repo.saveSettings(AppSettingsEntity(updatedAt = 1000).withReceiptLook(look))
+
+        // Newer settings from a server or backup that predates receipt styles must not wipe the choice.
+        val old = DatabaseBackupHelper.parseBackupJson("""{"settings":{"id":1,"businessName":"Renamed","updatedAt":2000}}""")!!
+        DatabaseBackupHelper.restoreDatabase(db, old)
+        assertEquals("Renamed", repo.getSettingsDirect().businessName)
+        assertEquals(look, repo.getSettingsDirect().receiptLook())
+
+        // Switched off on the web later, then an out-of-date copy arrives.
+        val off = look.copy(greetingOn = false)
+        DatabaseBackupHelper.restoreDatabase(db, BackupData(settings = AppSettingsEntity(updatedAt = 3000).withReceiptLook(off)))
+        DatabaseBackupHelper.restoreDatabase(db, BackupData(settings = AppSettingsEntity(updatedAt = 2500).withReceiptLook(look)))
+        assertEquals(off, repo.getSettingsDirect().receiptLook())
     }
 
     @Test fun legacy_backup_keeps_balances_unchanged() = runBlocking {

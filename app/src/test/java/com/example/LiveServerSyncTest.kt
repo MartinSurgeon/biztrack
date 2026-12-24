@@ -11,6 +11,11 @@ import com.example.data.remote.CloudSyncService
 import com.example.data.repository.FarmRepository
 import com.example.util.DatabaseBackupHelper
 import com.example.util.Formatters
+import com.example.util.ReceiptColor
+import com.example.util.ReceiptLook
+import com.example.util.SeasonalOccasion
+import com.example.util.receiptLook
+import com.example.util.withReceiptLook
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -100,5 +105,11 @@ class LiveServerSyncTest {
         sync(a); sync(b)
         assertEquals(breadOnServer.stockQuantity, b.productDao().getProductById(1)!!.stockQuantity, 1e-9)
         assertEquals(breadOnServer.stockQuantity, a.productDao().getProductById(1)!!.stockQuantity, 1e-9)
+
+        // The receipt look chosen on phone A reaches phone B through the server.
+        val look = ReceiptLook(ReceiptColor.GREEN, greetingOn = true, SeasonalOccasion.NEW_YEAR, "Cheers, Yaw & all!")
+        repo(a).saveSettings(repo(a).getSettingsDirect().withReceiptLook(look).copy(updatedAt = System.currentTimeMillis()))
+        sync(a); sync(b)
+        assertEquals(look, repo(b).getSettingsDirect().receiptLook())
     }
 }

@@ -324,6 +324,7 @@ object DatabaseBackupHelper {
 
             val settingsEntity = if (dataObj.has("settings") && !dataObj.isNull("settings")) {
                 val st = dataObj.getJSONObject("settings")
+                fun textOrNull(key: String) = if (st.isNull(key)) null else st.optString(key)
                 AppSettingsEntity(
                     id = st.optInt("id", 1),
                     businessName = st.optString("businessName", "BizTrack Business"),
@@ -341,7 +342,11 @@ object DatabaseBackupHelper {
                     cloudAutoSyncOnSale = st.optBoolean("cloudAutoSyncOnSale", false),
                     lastCloudSyncTime = st.optLong("lastCloudSyncTime", 0L),
                     lastCloudSyncStatus = st.optString("lastCloudSyncStatus", "Synced"),
-                    updatedAt = st.optLong("updatedAt", 0L)
+                    updatedAt = st.optLong("updatedAt", 0L),
+                    receiptColor = textOrNull("receiptColor"),
+                    seasonalGreeting = if (st.isNull("seasonalGreeting")) null else st.optBoolean("seasonalGreeting"),
+                    seasonalOccasion = textOrNull("seasonalOccasion"),
+                    seasonalMessage = textOrNull("seasonalMessage")
                 )
             } else {
                 null
@@ -415,7 +420,12 @@ object DatabaseBackupHelper {
                             smsAutoSendOnPayment = existing.smsAutoSendOnPayment,
                             cloudAutoSyncOnSale = existing.cloudAutoSyncOnSale,
                             lastCloudSyncTime = existing.lastCloudSyncTime,
-                            lastCloudSyncStatus = existing.lastCloudSyncStatus
+                            lastCloudSyncStatus = existing.lastCloudSyncStatus,
+                            // Missing from servers and backups older than receipt styles: keep ours.
+                            receiptColor = newSettings.receiptColor ?: existing.receiptColor,
+                            seasonalGreeting = newSettings.seasonalGreeting ?: existing.seasonalGreeting,
+                            seasonalOccasion = newSettings.seasonalOccasion ?: existing.seasonalOccasion,
+                            seasonalMessage = newSettings.seasonalMessage ?: existing.seasonalMessage
                         )
                     } else newSettings
                     database.appSettingsDao().saveSettings(merged)

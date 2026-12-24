@@ -46,6 +46,7 @@ import com.example.data.remote.CloudSyncResult
 import com.example.data.remote.SmsBalanceResult
 import com.example.data.remote.SmsSendResult
 import com.example.ui.components.AppButton
+import com.example.ui.components.ReceiptDesignCard
 import com.example.ui.components.ScreenHeader
 import com.example.ui.components.SegmentedControl
 import com.example.ui.theme.AppTheme
@@ -54,6 +55,8 @@ import com.example.ui.theme.DebtRed
 import com.example.ui.theme.FarmGreen
 import com.example.util.DatabaseBackupHelper
 import com.example.util.Formatters
+import com.example.util.receiptLook
+import com.example.util.withReceiptLook
 import java.io.File
 
 enum class SettingsTab(val title: String, val icon: ImageVector, val subtitle: String) {
@@ -97,6 +100,8 @@ fun SettingsScreen(
     var businessPhone by remember(settings) { mutableStateOf(settings.businessPhone) }
     var momoPaymentDetails by remember(settings) { mutableStateOf(settings.momoPaymentDetails) }
     var currencySymbol by remember(settings) { mutableStateOf(settings.currencySymbol) }
+    val savedReceiptLook = settings.receiptLook()
+    var receiptLook by remember(savedReceiptLook) { mutableStateOf(savedReceiptLook) }
 
     // Cloud Sync fields
     var cloudSyncUrl by remember(settings) { mutableStateOf(settings.cloudSyncUrl) }
@@ -127,7 +132,7 @@ fun SettingsScreen(
 
     // Track unsaved changes for prominent feedback
     val hasUnsavedChanges = remember(
-        businessName, businessTagline, businessPhone, momoPaymentDetails, currencySymbol,
+        businessName, businessTagline, businessPhone, momoPaymentDetails, currencySymbol, receiptLook,
         cloudSyncUrl, cloudSyncSecretKey, cloudAutoSyncOnSale,
         smsApiKey, smsSenderId, smsAutoSendOnSale, smsAutoSendOnPayment,
         settings
@@ -137,6 +142,7 @@ fun SettingsScreen(
         businessPhone.trim() != settings.businessPhone ||
         momoPaymentDetails.trim() != settings.momoPaymentDetails ||
         currencySymbol.trim() != settings.currencySymbol ||
+        receiptLook.trimmed() != savedReceiptLook ||
         cloudSyncUrl.trim() != settings.cloudSyncUrl ||
         cloudSyncSecretKey.trim() != settings.cloudSyncSecretKey ||
         cloudAutoSyncOnSale != settings.cloudAutoSyncOnSale ||
@@ -147,7 +153,7 @@ fun SettingsScreen(
     }
 
     val currentSettingsSnapshot = remember(
-        businessName, businessTagline, businessPhone, momoPaymentDetails, currencySymbol,
+        businessName, businessTagline, businessPhone, momoPaymentDetails, currencySymbol, receiptLook,
         cloudSyncUrl, cloudSyncSecretKey, cloudAutoSyncOnSale,
         smsApiKey, smsSenderId, smsAutoSendOnSale, smsAutoSendOnPayment,
         settings
@@ -165,7 +171,7 @@ fun SettingsScreen(
             cloudSyncUrl = cloudSyncUrl.trim(),
             cloudSyncSecretKey = cloudSyncSecretKey.trim(),
             cloudAutoSyncOnSale = cloudAutoSyncOnSale
-        )
+        ).let { if (receiptLook.trimmed() == savedReceiptLook) it else it.withReceiptLook(receiptLook) }
     }
 
     // Document Launchers
@@ -270,6 +276,7 @@ fun SettingsScreen(
                                 currencySymbol = currencySymbol,
                                 onCurrencySymbolChange = { currencySymbol = it }
                             )
+                            ReceiptDesignCard(currentSettingsSnapshot, receiptLook) { receiptLook = it }
                         }
                         SettingsTab.BACKUP -> {
                             BackupTabContent(

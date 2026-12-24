@@ -216,7 +216,13 @@ data class AppSettingsEntity(
     val lastCloudSyncTime: Long = 0L,
     val lastCloudSyncStatus: String = "Not synced yet",
     /** When the user last edited these settings (not sync bookkeeping). Newer side wins on sync. */
-    val updatedAt: Long = 0L
+    val updatedAt: Long = 0L,
+    // Look of the digital receipt; read through receiptLook() in util/ReceiptStyle.kt.
+    // null = never chosen, or sent by a server/backup that predates it: sync keeps the other side's choice.
+    val receiptColor: String? = null,      // ReceiptColor.name
+    val seasonalGreeting: Boolean? = null, // print a greeting (with a Santa hat at Christmas)
+    val seasonalOccasion: String? = null,  // SeasonalOccasion.name
+    val seasonalMessage: String? = null    // the owner's own wording; blank = the occasion's greeting
 )
 
 /**

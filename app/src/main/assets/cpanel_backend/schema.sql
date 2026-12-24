@@ -116,6 +116,10 @@ CREATE TABLE IF NOT EXISTS `app_settings` (
   `smsSenderId` VARCHAR(64) NOT NULL DEFAULT 'BizTrack',
   `currencySymbol` VARCHAR(16) NOT NULL DEFAULT 'GH₵',
   `updatedAt` BIGINT NOT NULL DEFAULT 0, -- last edit (ms); the newer edit wins when phones sync
+  `receiptColor` VARCHAR(32) NULL,       -- receipt look; NULL = never chosen
+  `seasonalGreeting` TINYINT(1) NULL,
+  `seasonalOccasion` VARCHAR(32) NULL,
+  `seasonalMessage` VARCHAR(255) NULL,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -133,6 +137,6 @@ CREATE TABLE IF NOT EXISTS `sync_meta` (
   `v` VARCHAR(255) NOT NULL,
   PRIMARY KEY (`k`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-INSERT IGNORE INTO `sync_meta` (`k`, `v`) VALUES ('schema_version', '4');
+INSERT IGNORE INTO `sync_meta` (`k`, `v`) VALUES ('schema_version', '5');
 
 SET FOREIGN_KEY_CHECKS = 1;
