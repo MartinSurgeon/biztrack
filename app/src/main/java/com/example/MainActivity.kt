@@ -318,8 +318,7 @@ fun MainAppContent(
                             },
                             onEditOrder = { order -> viewModel.orderToEdit.value = order },
                             onVoidOrder = { order -> viewModel.voidSaleOrder(order) },
-                            products = products,
-                            customers = customers
+                            products = products
                         )
                     }
                     Screen.NEW_SALE -> {
@@ -382,6 +381,8 @@ fun MainAppContent(
                     Screen.PRODUCTS -> {
                         ProductsCatalogScreen(
                             products = products,
+                            orders = orders,
+                            customers = customers,
                             settings = settings,
                             onSaveProduct = { product -> viewModel.saveProduct(product) },
                             onDeleteProduct = { product -> viewModel.deleteProduct(product) },

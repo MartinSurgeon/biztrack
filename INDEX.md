@@ -29,9 +29,9 @@ Generic for any business (shops, services, food, farms). Legacy poultry categori
 | `data/remote/CloudSyncModels.kt` | Sync payload models |
 | `data/remote/SmsOnlineGhService.kt` | SMSOnlineGH API (Ghana phone formatting, send, balance), native SMS and WhatsApp share helpers |
 | `ui/viewmodel/FarmViewModel.kt` | Main ViewModel (1076 lines) – app state and actions |
-| `ui/screens/` | `SalesDashboardScreen`, `NewSaleScreen`, `CustomersDebtScreen`, `ProductsCatalogScreen`, `SettingsScreen` (largest, 1610 lines) |
+| `ui/screens/` | `SalesDashboardScreen`, `NewSaleScreen`, `CustomersDebtScreen`, `ProductsCatalogScreen` (tabs: Stock, Category sales), `SettingsScreen` (largest, 1610 lines) |
 | `ui/components/AppUi.kt` | **Design system**: `AppCard`, `ScreenHeader`, `SectionHeader`, `AppButton`, `CircleIconButton`, `AppTextField`, `SearchField`, `SegmentedControl`, `PillChip`/`ChipRow`, `StatusBadge`, `Avatar`, `IconBadge`, `Banner`, `EmptyState`, `ListRow`, `Tone`, `pressScale` |
-| `ui/components/` | Dialogs/widgets: `CustomerDialog`, `EditInvoiceDialog`, `ReceiptDialog`, `ReceiptDesignCard` (receipt colour + seasonal greeting, in Settings), `RecordPaymentDialog`, `SmsPreviewDialog`, `ConfirmationDialog`, `CustomerPaymentHistoryComponent`, `ProductImageView` |
+| `ui/components/` | Dialogs/widgets: `CustomerDialog`, `EditInvoiceDialog`, `ReceiptDialog`, `ReceiptDesignCard` (receipt colour + seasonal greeting, in Settings), `CategorySalesSummary` (units and value sold per category by period and client, in Products), `RecordPaymentDialog`, `SmsPreviewDialog`, `ConfirmationDialog`, `CustomerPaymentHistoryComponent`, `ProductImageView` |
 | `ui/theme/` | `Color` (zinc + indigo `Palette`, theme-aware `StatusColors` via `AppTheme.status`; legacy names like `FarmGreen`/`DebtRed` resolve per theme), `Theme` (full light/dark schemes, AA contrast), `Type` (system sans) |
 | `util/DatabaseBackupHelper.kt` | Local DB export/import |
 | `util/DigitalReceiptGenerator.kt` | Receipt rendering/sharing |
@@ -48,7 +48,7 @@ Manifest: INTERNET, ACCESS_NETWORK_STATE, POST_NOTIFICATIONS; `MainActivity`, `F
 | File | Purpose |
 |---|---|
 | `sync.php` (482 lines) | Endpoint the mobile app pushes/pulls to |
-| `index.php` (1793 lines) | Web dashboard: POS, products CRUD, debtors ledger, payments, settings |
+| `index.php` (1793 lines) | Web dashboard: POS, products CRUD, debtors ledger, payments, category sales, settings |
 | `schema.sql` | MySQL tables: products, customers, sales_orders, payments, inventory_logs, app_settings (mirrors Room) |
 | `README_WEB_DASHBOARD.md` | cPanel/Namecheap setup instructions |
 
@@ -66,4 +66,4 @@ UI screens → `FarmViewModel` → `FarmRepository` → Room DAOs (`AppDatabase`
 ## UI conventions
 - Build screens from `ui/components/AppUi.kt`; never hardcode `Color(0x…)` or `Color.White` in UI — use `MaterialTheme.colorScheme` or `AppTheme.status` (both switch for dark mode). Exception: the receipt itself uses the owner's `ReceiptColor` plus black, white and grey, so it looks the same on every phone.
 - Text on a solid fill uses its `on*` pair (`onPrimary`, `status.onSuccess`, …).
-- Screenshot tests: `ScreensScreenshotTest` renders Home/Products/Customers in light + dark into `app/src/test/screenshots/` (`gradle :app:testDebugUnitTest -Proborazzi.test.record=true`; runs on SDK 35 because SDK 36 Robolectric needs Java 21).
+- Screenshot tests: `ScreensScreenshotTest` renders Home/Products (both tabs)/Customers in light + dark into `app/src/test/screenshots/` (`gradle :app:testDebugUnitTest -Proborazzi.test.record=true`; runs on SDK 35 because SDK 36 Robolectric needs Java 21).

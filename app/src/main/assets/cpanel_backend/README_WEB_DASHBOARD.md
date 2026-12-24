@@ -6,7 +6,7 @@ This web interface allows you to manage your business inventory, sales, customer
 
 ## 📁 Files Included in `cpanel_backend`
 
-1. **`index.php`** — The complete Web Management Dashboard (POS, Products CRUD, Debtors Ledger, Payments, and Settings).
+1. **`index.php`** — The complete Web Management Dashboard (POS, Products CRUD, Debtors Ledger, Payments, Category Sales, and Settings).
 2. **`sync.php`** — The backend sync endpoint that your Android mobile app communicates with.
 3. **`biztrack_core.php`** — Shared code used by both files above (database upgrades, two-way sync, photos). Both stop with a clear message if it is missing.
 4. **`schema.sql`** — The MySQL database schema table definitions.
@@ -48,6 +48,7 @@ Works for any kind of business (shop, salon, restaurant, repairs, farm…), in l
 - **Products**: Goods or services in any category, selling and cost price (margin shown automatically), add or remove stock, and low-stock alerts.
 - **Customers**: Everyone you sell to, who owes what, one-click "Collect" payments, and WhatsApp payment reminders pre-filled with the balance.
 - **Payments** and **Stock history**: A searchable record of every payment received and every stock change.
+- **Category sales**: Units and value sold in each category by day, week, month or quarter, for all clients or just one.
 - **Settings**: Business name, tagline, phone, location, payment instructions and currency, plus the receipt's colour and an optional seasonal greeting (Christmas adds a Santa hat), with a live receipt preview.
 
 Keyboard shortcuts: `N` new sale · `/` search · `Esc` close dialogs.

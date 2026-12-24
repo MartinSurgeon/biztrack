@@ -12,6 +12,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -292,6 +293,7 @@ fun summarizeCategorySales(
     )
 }
 
+/** Units and value sold per category. The screen that shows it supplies the title. */
 @Composable
 fun CategorySalesCard(
     orders: List<SaleOrderEntity>,
@@ -301,6 +303,7 @@ fun CategorySalesCard(
     modifier: Modifier = Modifier
 ) {
     val c = MaterialTheme.colorScheme
+    val context = LocalContext.current
     val shown = figuresShown()
 
     var selectedPeriod by remember { mutableStateOf(CategorySalesPeriod.MONTHLY) }
@@ -326,18 +329,7 @@ fun CategorySalesCard(
     ) {
         // Header + period navigation
         Row(verticalAlignment = Alignment.CenterVertically) {
-            IconBadge(Icons.Default.Category, tone = Tone.PRIMARY, size = 36.dp, iconSize = 18.dp, shape = RoundedCornerShape(11.dp))
-            Spacer(Modifier.width(10.dp))
-            Column(Modifier.weight(1f)) {
-                Text("Category sales", style = MaterialTheme.typography.titleMedium, color = c.onSurface)
-                Text(
-                    range.label,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = c.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
+            Text(range.label, style = MaterialTheme.typography.titleMedium, color = c.onSurface, modifier = Modifier.weight(1f))
             IconButton(
                 onClick = { periodOffset -= 1 },
                 modifier = Modifier.size(34.dp).testTag("category_period_prev")
@@ -451,8 +443,23 @@ fun CategorySalesCard(
                 )
             }
             Spacer(Modifier.width(12.dp))
-            Column(horizontalAlignment = Alignment.End) {
-                Text("Value", style = MaterialTheme.typography.labelMedium, color = c.onSurfaceVariant)
+            Column(
+                Modifier
+                    .clip(RoundedCornerShape(10.dp))
+                    .clickable { FigurePrivacy.toggle(context) }
+                    .testTag("category_value_toggle"),
+                horizontalAlignment = Alignment.End
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Value", style = MaterialTheme.typography.labelMedium, color = c.onSurfaceVariant)
+                    Spacer(Modifier.width(6.dp))
+                    Icon(
+                        if (shown) Icons.Default.VisibilityOff else Icons.Default.Visibility,
+                        contentDescription = if (shown) "Hide amounts" else "Show amounts",
+                        tint = c.onSurfaceVariant,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
                 Text(
                     if (shown) Formatters.formatCurrency(summary.totalRevenue, currency) else maskedAmount(currency),
                     style = MaterialTheme.typography.titleMedium,

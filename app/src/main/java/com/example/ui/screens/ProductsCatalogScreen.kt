@@ -26,8 +26,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.data.model.AppSettingsEntity
 import com.example.data.model.CommonUnits
+import com.example.data.model.CustomerEntity
 import com.example.data.model.ProductCategory
 import com.example.data.model.ProductEntity
+import com.example.data.model.SaleOrderEntity
 import com.example.ui.components.*
 import com.example.ui.theme.AppTheme
 import com.example.util.Formatters
@@ -38,14 +40,22 @@ import kotlinx.coroutines.withContext
 
 private enum class StockFilter(val label: String) { ALL("All"), LOW("Low stock"), OUT("Out of stock") }
 
+private enum class ProductsTab(val label: String, val subtitle: String) {
+    STOCK("Stock", "Catalog, prices and stock"),
+    CATEGORY_SALES("Category sales", "How much you sold in each category")
+}
+
 @Composable
 fun ProductsCatalogScreen(
     products: List<ProductEntity>,
+    orders: List<SaleOrderEntity>,
+    customers: List<CustomerEntity>,
     settings: AppSettingsEntity,
     onSaveProduct: (ProductEntity) -> Unit,
     onDeleteProduct: (ProductEntity) -> Unit,
     onAdjustStock: ((productId: Long, quantityChange: Double, logType: String, notes: String) -> Unit)? = null
 ) {
+    var tab by remember { mutableStateOf(ProductsTab.STOCK) }
     var productToEdit by remember { mutableStateOf<ProductEntity?>(null) }
     var isAddingNew by remember { mutableStateOf(false) }
     var productForStockAdjust by remember { mutableStateOf<ProductEntity?>(null) }
@@ -78,7 +88,16 @@ fun ProductsCatalogScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             item {
-                ScreenHeader(title = "Products", subtitle = "Catalog, prices and stock")
+                ScreenHeader(title = "Products", subtitle = tab.subtitle)
+            }
+
+            item {
+                SegmentedControl(ProductsTab.entries, tab, { tab = it }, label = { it.label })
+            }
+
+            if (tab == ProductsTab.CATEGORY_SALES) {
+                item { CategorySalesCard(orders, products, customers, settings.currencySymbol) }
+                return@LazyColumn
             }
 
             item {
@@ -142,15 +161,17 @@ fun ProductsCatalogScreen(
             }
         }
 
-        ExtendedFloatingActionButton(
-            onClick = { isAddingNew = true },
-            containerColor = MaterialTheme.colorScheme.primary,
-            contentColor = MaterialTheme.colorScheme.onPrimary,
-            shape = RoundedCornerShape(18.dp),
-            icon = { Icon(Icons.Default.Add, contentDescription = null) },
-            text = { Text("Add product", style = MaterialTheme.typography.labelLarge) },
-            modifier = Modifier.align(Alignment.BottomEnd).padding(20.dp).testTag("add_product_fab")
-        )
+        if (tab == ProductsTab.STOCK) {
+            ExtendedFloatingActionButton(
+                onClick = { isAddingNew = true },
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary,
+                shape = RoundedCornerShape(18.dp),
+                icon = { Icon(Icons.Default.Add, contentDescription = null) },
+                text = { Text("Add product", style = MaterialTheme.typography.labelLarge) },
+                modifier = Modifier.align(Alignment.BottomEnd).padding(20.dp).testTag("add_product_fab")
+            )
+        }
     }
 
     if (productToEdit != null || isAddingNew) {

@@ -1291,7 +1291,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 // ----------------------------------------------------
 $tab = $_GET['tab'] ?? 'dashboard';
 if ($tab === 'debtors') { $tab = 'customers'; $_GET['filter'] = 'owing'; } // old links
-$validTabs = ['dashboard', 'new_sale', 'sales', 'products', 'customers', 'payments', 'inventory_logs', 'settings'];
+$validTabs = ['dashboard', 'new_sale', 'sales', 'products', 'customers', 'payments', 'inventory_logs', 'category_sales', 'settings'];
 if (!in_array($tab, $validTabs, true)) $tab = 'dashboard';
 
 $totalSalesSum = (float)($db->query("SELECT SUM(totalAmount) FROM sales_orders")->fetchColumn() ?: 0.0);
@@ -1321,11 +1321,12 @@ $nav = [
     'Records' => [
         ['payments', 'Payments', 'wallet', null],
         ['inventory_logs', 'Stock history', 'history', null],
+        ['category_sales', 'Category sales', 'chart', null],
     ],
 ];
 $pageTitles = [
     'dashboard' => 'Dashboard', 'new_sale' => 'New sale', 'sales' => 'Sales', 'products' => 'Products',
-    'customers' => 'Customers', 'payments' => 'Payments', 'inventory_logs' => 'Stock history', 'settings' => 'Settings',
+    'customers' => 'Customers', 'payments' => 'Payments', 'inventory_logs' => 'Stock history', 'category_sales' => 'Category sales', 'settings' => 'Settings',
 ];
 
 /** Small helpers for repeated view fragments. */
@@ -1604,267 +1605,6 @@ if ($tab === 'dashboard'):
                         <?php endforeach; ?>
                     </ul>
                 <?php endif; ?>
-            </section>
-
-            <?php
-                // Prepare Category sales dataset (all orders, compactly keyed) for Daily / Weekly / Monthly / Quarterly + client filter.
-                $catByProdId = [];
-                foreach ($allProducts as $p) $catByProdId[(int)$p['id']] = (string)($p['category'] ?? '');
-                $savedCustMap = [];
-                $catClientOptions = [['key' => 'all', 'label' => 'All clients']];
-                foreach ($allCustomers as $c) {
-                    $cid = (int)$c['id'];
-                    $savedCustMap[$cid] = true;
-                    $catClientOptions[] = ['key' => 'id:' . $cid, 'label' => (trim((string)$c['name']) !== '' ? trim((string)$c['name']) : ('Customer #' . $cid))];
-                }
-                $extraClients = [];
-                $catOrderRows = $db->query("SELECT id, customerId, customerName, timestamp, itemsJson FROM sales_orders ORDER BY timestamp DESC")->fetchAll();
-                $catOrdersData = [];
-                foreach ($catOrderRows as $co) {
-                    $cid = (int)$co['customerId'];
-                    $isExtra = ($cid <= 0 || !isset($savedCustMap[$cid]));
-                    $dispName = trim((string)$co['customerName']) !== '' ? trim((string)$co['customerName']) : 'Walk-in customer';
-                    $normName = strtolower($dispName);
-                    if ($isExtra && !isset($extraClients[$normName])) {
-                        $extraClients[$normName] = ['key' => 'name:' . $normName, 'label' => $dispName];
-                    }
-                    $itemsArr = json_decode((string)$co['itemsJson'], true);
-                    if (!is_array($itemsArr) || empty($itemsArr)) continue;
-                    $compactItems = [];
-                    foreach ($itemsArr as $it) {
-                        $rawCat = trim((string)($it['category'] ?? ''));
-                        if ($rawCat === '') $rawCat = trim((string)($catByProdId[(int)($it['productId'] ?? 0)] ?? ''));
-                        if ($rawCat === '') $rawCat = 'GENERAL';
-                        $canon = $rawCat;
-                        foreach (array_merge(array_keys($CATEGORIES), array_keys($LEGACY_CATEGORIES)) as $knownKey) {
-                            if (strcasecmp($knownKey, $rawCat) === 0) { $canon = $knownKey; break; }
-                        }
-                        $qty = (float)($it['quantity'] ?? 0);
-                        $price = (float)($it['unitPrice'] ?? 0);
-                        $lineTotal = (float)($it['lineTotal'] ?? 0);
-                        if ($lineTotal == 0.0 && $price != 0.0) $lineTotal = $qty * $price;
-                        $compactItems[] = [
-                            'b' => strtolower($canon),
-                            'l' => categoryLabel($canon),
-                            'q' => $qty,
-                            'u' => trim((string)($it['unit'] ?? '')),
-                            't' => $lineTotal,
-                        ];
-                    }
-                    if (!empty($compactItems)) {
-                        $catOrdersData[] = [
-                            'id' => (int)$co['id'],
-                            'ck' => $isExtra ? ('name:' . $normName) : ('id:' . $cid),
-                            'ts' => (int)$co['timestamp'],
-                            'items' => $compactItems,
-                        ];
-                    }
-                }
-                if (!empty($extraClients)) {
-                    uasort($extraClients, fn($a, $b) => strcasecmp($a['label'], $b['label']));
-                    foreach ($extraClients as $ec) $catClientOptions[] = $ec;
-                }
-            ?>
-            <!-- Category sales (Daily / Weekly / Monthly / Quarterly + client filter) -->
-            <section class="card card-pad xl:col-span-3" id="categorySalesCard">
-                <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-5">
-                    <div class="flex items-start gap-3">
-                        <span class="tile bg-tone-primary"><?= icon('tag', 'ic-sm') ?></span>
-                        <div>
-                            <h2 class="section-title">Category sales</h2>
-                            <p class="muted text-sm mt-0.5" id="catRangeLabel"></p>
-                        </div>
-                    </div>
-                    <div class="flex flex-wrap items-center gap-2">
-                        <div class="seg" role="group" aria-label="Category sales period" id="catPeriodSeg">
-                            <button type="button" aria-pressed="false" data-period="daily">Daily</button>
-                            <button type="button" aria-pressed="false" data-period="weekly">Weekly</button>
-                            <button type="button" aria-pressed="true" data-period="monthly">Monthly</button>
-                            <button type="button" aria-pressed="false" data-period="quarterly">Quarterly</button>
-                        </div>
-                        <div class="flex items-center gap-1">
-                            <button type="button" class="icon-btn" id="catPrevBtn" aria-label="Previous period"><?= icon('chevronLeft', 'ic-sm') ?></button>
-                            <button type="button" class="icon-btn" id="catNextBtn" aria-label="Next period" disabled><?= icon('chevronRight', 'ic-sm') ?></button>
-                        </div>
-                        <select id="catClientSelect" class="input" style="width:auto;min-width:190px;height:40px" aria-label="Filter by client">
-                            <?php foreach ($catClientOptions as $opt): ?>
-                                <option value="<?= e($opt['key']) ?>"><?= e($opt['label']) ?></option>
-                            <?php endforeach; ?>
-                        </select>
-                    </div>
-                </div>
-
-                <div class="soft p-4 flex flex-wrap items-center justify-between gap-4 mb-5">
-                    <div>
-                        <div class="text-xs font-semibold uppercase tracking-wide muted">Total sold</div>
-                        <div class="text-2xl font-extrabold tnum mt-0.5" id="catTotalUnits">0 units</div>
-                        <div class="text-xs muted mt-0.5" id="catMetaSummary">0 sales · 0 categories</div>
-                    </div>
-                    <div class="text-right">
-                        <div class="text-xs font-semibold uppercase tracking-wide muted">Value</div>
-                        <div class="text-xl font-bold tnum text-primary mt-0.5" id="catTotalValue">
-                            <span class="fig"></span>
-                            <span class="fig-mask"><?= e($currency) ?> <span aria-hidden="true">•••••</span><span class="sr-only">hidden</span></span>
-                        </div>
-                    </div>
-                </div>
-
-                <ul id="catRowsList" class="space-y-4"></ul>
-                <p id="catEmptyState" class="hidden muted text-sm py-4">No category sales for this client in this period.</p>
-
-                <script>
-                (function () {
-                    const orders = <?= json_encode($catOrdersData, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
-                    const cur = <?= json_encode($currency) ?>;
-                    let period = 'monthly', offset = 0, clientKey = 'all';
-
-                    const seg = document.getElementById('catPeriodSeg');
-                    const prevBtn = document.getElementById('catPrevBtn');
-                    const nextBtn = document.getElementById('catNextBtn');
-                    const clientSel = document.getElementById('catClientSelect');
-                    const rangeLabel = document.getElementById('catRangeLabel');
-                    const totalUnitsEl = document.getElementById('catTotalUnits');
-                    const metaEl = document.getElementById('catMetaSummary');
-                    const totalValFig = document.querySelector('#catTotalValue .fig');
-                    const listEl = document.getElementById('catRowsList');
-                    const emptyEl = document.getElementById('catEmptyState');
-
-                    const fmtMoney = n => cur + ' ' + Number(n).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-                    const fmtQty = q => {
-                        const r = Math.round(q * 100) / 100;
-                        return Math.abs(r - Math.round(r)) < 1e-6 ? String(Math.round(r)) : String(r);
-                    };
-                    const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-                    const MONTHS_FULL = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-
-                    function getRange(p, off) {
-                        const now = new Date();
-                        const start = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0);
-                        let end, label;
-                        if (p === 'daily') {
-                            start.setDate(start.getDate() + off);
-                            end = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 1, 0, 0, 0, 0);
-                            const dt = start.getDate() + ' ' + MONTHS[start.getMonth()] + ' ' + start.getFullYear();
-                            label = off === 0 ? 'Today · ' + dt : (off === -1 ? 'Yesterday · ' + dt : dt);
-                        } else if (p === 'weekly') {
-                            const dow = (start.getDay() + 6) % 7; // Monday = 0
-                            start.setDate(start.getDate() - dow + off * 7);
-                            end = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 7, 0, 0, 0, 0);
-                            const last = new Date(end.getFullYear(), end.getMonth(), end.getDate() - 1);
-                            const sTxt = start.getMonth() === last.getMonth() ? String(start.getDate()) : (start.getDate() + ' ' + MONTHS[start.getMonth()]);
-                            const span = sTxt + '–' + last.getDate() + ' ' + MONTHS[last.getMonth()] + ' ' + last.getFullYear();
-                            label = off === 0 ? 'This week · ' + span : span;
-                        } else if (p === 'monthly') {
-                            start.setDate(1);
-                            start.setMonth(start.getMonth() + off);
-                            end = new Date(start.getFullYear(), start.getMonth() + 1, 1, 0, 0, 0, 0);
-                            label = MONTHS_FULL[start.getMonth()] + ' ' + start.getFullYear();
-                        } else {
-                            const qStartM = Math.floor(start.getMonth() / 3) * 3;
-                            start.setDate(1);
-                            start.setMonth(qStartM + off * 3);
-                            end = new Date(start.getFullYear(), start.getMonth() + 3, 1, 0, 0, 0, 0);
-                            const q = Math.floor(start.getMonth() / 3) + 1;
-                            const qSpan = q === 1 ? 'Jan–Mar' : q === 2 ? 'Apr–Jun' : q === 3 ? 'Jul–Sep' : 'Oct–Dec';
-                            label = 'Q' + q + ' ' + start.getFullYear() + ' (' + qSpan + ')';
-                        }
-                        return { startMs: start.getTime(), endMs: end.getTime(), label };
-                    }
-
-                    function render() {
-                        const r = getRange(period, offset);
-                        rangeLabel.textContent = r.label;
-                        nextBtn.disabled = offset >= 0;
-
-                        const buckets = new Map();
-                        let totalQty = 0, totalRev = 0, matchedOrders = 0;
-                        orders.forEach(o => {
-                            if (o.ts < r.startMs || o.ts >= r.endMs) return;
-                            if (clientKey !== 'all' && o.ck !== clientKey) return;
-                            matchedOrders++;
-                            o.items.forEach(it => {
-                                let b = buckets.get(it.b);
-                                if (!b) { b = { label: it.l, qty: 0, amt: 0, orderIds: new Set(), units: new Map() }; buckets.set(it.b, b); }
-                                b.qty += it.q;
-                                b.amt += it.t;
-                                b.orderIds.add(o.id);
-                                b.units.set(it.u, (b.units.get(it.u) || 0) + it.q);
-                                totalQty += it.q;
-                                totalRev += it.t;
-                            });
-                        });
-
-                        const rows = [...buckets.values()].sort((a, b) => b.qty - a.qty || b.amt - a.amt || a.label.localeCompare(b.label));
-                        totalUnitsEl.textContent = fmtQty(totalQty) + (Math.abs(totalQty - 1) < 1e-6 ? ' unit' : ' units');
-                        metaEl.textContent = matchedOrders + (matchedOrders === 1 ? ' sale' : ' sales') + ' · ' + rows.length + (rows.length === 1 ? ' category' : ' categories');
-                        totalValFig.textContent = fmtMoney(totalRev);
-
-                        listEl.innerHTML = '';
-                        emptyEl.classList.toggle('hidden', rows.length > 0);
-                        const maxQty = rows.length ? Math.max(1, rows[0].qty) : 1;
-
-                        rows.forEach((row, idx) => {
-                            const li = document.createElement('li');
-                            if (idx > 0) li.className = 'divider pt-4';
-                            const top = document.createElement('div');
-                            top.className = 'flex justify-between gap-3 text-sm';
-                            const nameSpan = document.createElement('span');
-                            nameSpan.className = 'font-semibold truncate';
-                            nameSpan.textContent = row.label;
-                            const qtySpan = document.createElement('span');
-                            qtySpan.className = 'tnum font-semibold whitespace-nowrap';
-                            qtySpan.textContent = fmtQty(row.qty) + ' sold';
-                            top.append(nameSpan, qtySpan);
-
-                            const barTrack = document.createElement('div');
-                            barTrack.className = 'h-2 rounded-full mt-2';
-                            barTrack.style.background = 'var(--surface-2)';
-                            const barFill = document.createElement('div');
-                            barFill.className = 'h-2 rounded-full';
-                            barFill.style.width = Math.max(3, Math.round(row.qty / maxQty * 100)) + '%';
-                            barFill.style.background = 'var(--primary)';
-                            barTrack.appendChild(barFill);
-
-                            const sub = document.createElement('div');
-                            sub.className = 'flex justify-between gap-3 text-xs muted mt-1.5';
-                            const unitsStr = [...row.units.entries()].filter(([, q]) => q > 0).sort((a, b) => b[1] - a[1])
-                                .map(([u, q]) => u ? (fmtQty(q) + ' ' + u) : fmtQty(q)).join(' · ');
-                            const pct = totalQty > 0 ? Math.round(row.qty / totalQty * 100) : 0;
-                            const leftParts = [];
-                            if (unitsStr) leftParts.push(unitsStr);
-                            leftParts.push(pct + '%');
-                            leftParts.push(row.orderIds.size + (row.orderIds.size === 1 ? ' order' : ' orders'));
-                            const leftSpan = document.createElement('span');
-                            leftSpan.className = 'truncate';
-                            leftSpan.textContent = leftParts.join(' · ');
-
-                            const rightSpan = document.createElement('span');
-                            rightSpan.className = 'tnum font-medium whitespace-nowrap';
-                            const fig = document.createElement('span'); fig.className = 'fig'; fig.textContent = fmtMoney(row.amt);
-                            const mask = document.createElement('span'); mask.className = 'fig-mask';
-                            const dots = document.createElement('span'); dots.setAttribute('aria-hidden', 'true'); dots.textContent = '•••••';
-                            const sr = document.createElement('span'); sr.className = 'sr-only'; sr.textContent = 'hidden';
-                            mask.append(cur + ' ', dots, sr);
-                            rightSpan.append(fig, mask);
-                            sub.append(leftSpan, rightSpan);
-
-                            li.append(top, barTrack, sub);
-                            listEl.appendChild(li);
-                        });
-                    }
-
-                    seg.querySelectorAll('button').forEach(btn => btn.addEventListener('click', () => {
-                        period = btn.dataset.period;
-                        offset = 0;
-                        seg.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b === btn ? 'true' : 'false'));
-                        render();
-                    }));
-                    prevBtn.addEventListener('click', () => { offset--; render(); });
-                    nextBtn.addEventListener('click', () => { if (offset < 0) { offset++; render(); } });
-                    clientSel.addEventListener('change', () => { clientKey = clientSel.value; render(); });
-                    render();
-                })();
-                </script>
             </section>
 
             <!-- Recent sales -->
@@ -3163,6 +2903,266 @@ elseif ($tab === 'inventory_logs'):
                 </table>
             </div>
         </div>
+
+<?php
+// =====================================================================
+// CATEGORY SALES
+// =====================================================================
+elseif ($tab === 'category_sales'):
+    // Every sale, compactly keyed, so the page can switch period and client without reloading.
+    $catByProdId = [];
+    foreach ($allProducts as $p) $catByProdId[(int)$p['id']] = (string)($p['category'] ?? '');
+    $savedCustMap = [];
+    $catClientOptions = [['key' => 'all', 'label' => 'All clients']];
+    foreach ($allCustomers as $c) {
+        $cid = (int)$c['id'];
+        $savedCustMap[$cid] = true;
+        $catClientOptions[] = ['key' => 'id:' . $cid, 'label' => (trim((string)$c['name']) !== '' ? trim((string)$c['name']) : ('Customer #' . $cid))];
+    }
+    $extraClients = [];
+    $catOrderRows = $db->query("SELECT id, customerId, customerName, timestamp, itemsJson FROM sales_orders ORDER BY timestamp DESC")->fetchAll();
+    $catOrdersData = [];
+    foreach ($catOrderRows as $co) {
+        $cid = (int)$co['customerId'];
+        $isExtra = ($cid <= 0 || !isset($savedCustMap[$cid]));
+        $dispName = trim((string)$co['customerName']) !== '' ? trim((string)$co['customerName']) : 'Walk-in customer';
+        $normName = strtolower($dispName);
+        if ($isExtra && !isset($extraClients[$normName])) {
+            $extraClients[$normName] = ['key' => 'name:' . $normName, 'label' => $dispName];
+        }
+        $itemsArr = json_decode((string)$co['itemsJson'], true);
+        if (!is_array($itemsArr) || empty($itemsArr)) continue;
+        $compactItems = [];
+        foreach ($itemsArr as $it) {
+            $rawCat = trim((string)($it['category'] ?? ''));
+            if ($rawCat === '') $rawCat = trim((string)($catByProdId[(int)($it['productId'] ?? 0)] ?? ''));
+            if ($rawCat === '') $rawCat = 'GENERAL';
+            $canon = $rawCat;
+            foreach (array_merge(array_keys($CATEGORIES), array_keys($LEGACY_CATEGORIES)) as $knownKey) {
+                if (strcasecmp($knownKey, $rawCat) === 0) { $canon = $knownKey; break; }
+            }
+            $qty = (float)($it['quantity'] ?? 0);
+            $price = (float)($it['unitPrice'] ?? 0);
+            $lineTotal = (float)($it['lineTotal'] ?? 0);
+            if ($lineTotal == 0.0 && $price != 0.0) $lineTotal = $qty * $price;
+            $compactItems[] = [
+                'b' => strtolower($canon),
+                'l' => categoryLabel($canon),
+                'q' => $qty,
+                'u' => trim((string)($it['unit'] ?? '')),
+                't' => $lineTotal,
+            ];
+        }
+        if (!empty($compactItems)) {
+            $catOrdersData[] = [
+                'id' => (int)$co['id'],
+                'ck' => $isExtra ? ('name:' . $normName) : ('id:' . $cid),
+                'ts' => (int)$co['timestamp'],
+                'items' => $compactItems,
+            ];
+        }
+    }
+    if (!empty($extraClients)) {
+        uasort($extraClients, fn($a, $b) => strcasecmp($a['label'], $b['label']));
+        foreach ($extraClients as $ec) $catClientOptions[] = $ec;
+    }
+?>
+        <?php pageHeader('Category sales', 'How much you sold in each category.', figuresToggle()); ?>
+
+        <section class="card card-pad" id="categorySalesCard">
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-5">
+                <h2 class="section-title" id="catRangeLabel"></h2>
+                <div class="flex flex-wrap items-center gap-2">
+                    <div class="seg" role="group" aria-label="Category sales period" id="catPeriodSeg">
+                        <button type="button" aria-pressed="false" data-period="daily">Daily</button>
+                        <button type="button" aria-pressed="false" data-period="weekly">Weekly</button>
+                        <button type="button" aria-pressed="true" data-period="monthly">Monthly</button>
+                        <button type="button" aria-pressed="false" data-period="quarterly">Quarterly</button>
+                    </div>
+                    <div class="flex items-center gap-1">
+                        <button type="button" class="icon-btn" id="catPrevBtn" aria-label="Previous period"><?= icon('chevronLeft', 'ic-sm') ?></button>
+                        <button type="button" class="icon-btn" id="catNextBtn" aria-label="Next period" disabled><?= icon('chevronRight', 'ic-sm') ?></button>
+                    </div>
+                    <select id="catClientSelect" class="input" style="width:auto;min-width:190px;height:40px" aria-label="Filter by client">
+                        <?php foreach ($catClientOptions as $opt): ?>
+                            <option value="<?= e($opt['key']) ?>"><?= e($opt['label']) ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+            </div>
+
+            <div class="soft p-4 flex flex-wrap items-center justify-between gap-4 mb-5">
+                <div>
+                    <div class="text-xs font-semibold uppercase tracking-wide muted">Total sold</div>
+                    <div class="text-2xl font-extrabold tnum mt-0.5" id="catTotalUnits">0 units</div>
+                    <div class="text-xs muted mt-0.5" id="catMetaSummary">0 sales · 0 categories</div>
+                </div>
+                <div class="text-right">
+                    <div class="text-xs font-semibold uppercase tracking-wide muted">Value</div>
+                    <div class="text-xl font-bold tnum text-primary mt-0.5" id="catTotalValue">
+                        <span class="fig"></span>
+                        <span class="fig-mask"><?= e($currency) ?> <span aria-hidden="true">•••••</span><span class="sr-only">hidden</span></span>
+                    </div>
+                </div>
+            </div>
+
+            <ul id="catRowsList" class="space-y-4"></ul>
+            <p id="catEmptyState" class="hidden muted text-sm py-4">No category sales for this client in this period.</p>
+
+            <script>
+            (function () {
+                const orders = <?= json_encode($catOrdersData, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
+                const cur = <?= json_encode($currency) ?>;
+                let period = 'monthly', offset = 0, clientKey = 'all';
+
+                const seg = document.getElementById('catPeriodSeg');
+                const prevBtn = document.getElementById('catPrevBtn');
+                const nextBtn = document.getElementById('catNextBtn');
+                const clientSel = document.getElementById('catClientSelect');
+                const rangeLabel = document.getElementById('catRangeLabel');
+                const totalUnitsEl = document.getElementById('catTotalUnits');
+                const metaEl = document.getElementById('catMetaSummary');
+                const totalValFig = document.querySelector('#catTotalValue .fig');
+                const listEl = document.getElementById('catRowsList');
+                const emptyEl = document.getElementById('catEmptyState');
+
+                const fmtMoney = n => cur + ' ' + Number(n).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                const fmtQty = q => {
+                    const r = Math.round(q * 100) / 100;
+                    return Math.abs(r - Math.round(r)) < 1e-6 ? String(Math.round(r)) : String(r);
+                };
+                const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+                const MONTHS_FULL = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+
+                function getRange(p, off) {
+                    const now = new Date();
+                    const start = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0);
+                    let end, label;
+                    if (p === 'daily') {
+                        start.setDate(start.getDate() + off);
+                        end = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 1, 0, 0, 0, 0);
+                        const dt = start.getDate() + ' ' + MONTHS[start.getMonth()] + ' ' + start.getFullYear();
+                        label = off === 0 ? 'Today · ' + dt : (off === -1 ? 'Yesterday · ' + dt : dt);
+                    } else if (p === 'weekly') {
+                        const dow = (start.getDay() + 6) % 7; // Monday = 0
+                        start.setDate(start.getDate() - dow + off * 7);
+                        end = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 7, 0, 0, 0, 0);
+                        const last = new Date(end.getFullYear(), end.getMonth(), end.getDate() - 1);
+                        const sTxt = start.getMonth() === last.getMonth() ? String(start.getDate()) : (start.getDate() + ' ' + MONTHS[start.getMonth()]);
+                        const span = sTxt + '–' + last.getDate() + ' ' + MONTHS[last.getMonth()] + ' ' + last.getFullYear();
+                        label = off === 0 ? 'This week · ' + span : span;
+                    } else if (p === 'monthly') {
+                        start.setDate(1);
+                        start.setMonth(start.getMonth() + off);
+                        end = new Date(start.getFullYear(), start.getMonth() + 1, 1, 0, 0, 0, 0);
+                        label = MONTHS_FULL[start.getMonth()] + ' ' + start.getFullYear();
+                    } else {
+                        const qStartM = Math.floor(start.getMonth() / 3) * 3;
+                        start.setDate(1);
+                        start.setMonth(qStartM + off * 3);
+                        end = new Date(start.getFullYear(), start.getMonth() + 3, 1, 0, 0, 0, 0);
+                        const q = Math.floor(start.getMonth() / 3) + 1;
+                        const qSpan = q === 1 ? 'Jan–Mar' : q === 2 ? 'Apr–Jun' : q === 3 ? 'Jul–Sep' : 'Oct–Dec';
+                        label = 'Q' + q + ' ' + start.getFullYear() + ' (' + qSpan + ')';
+                    }
+                    return { startMs: start.getTime(), endMs: end.getTime(), label };
+                }
+
+                function render() {
+                    const r = getRange(period, offset);
+                    rangeLabel.textContent = r.label;
+                    nextBtn.disabled = offset >= 0;
+
+                    const buckets = new Map();
+                    let totalQty = 0, totalRev = 0, matchedOrders = 0;
+                    orders.forEach(o => {
+                        if (o.ts < r.startMs || o.ts >= r.endMs) return;
+                        if (clientKey !== 'all' && o.ck !== clientKey) return;
+                        matchedOrders++;
+                        o.items.forEach(it => {
+                            let b = buckets.get(it.b);
+                            if (!b) { b = { label: it.l, qty: 0, amt: 0, orderIds: new Set(), units: new Map() }; buckets.set(it.b, b); }
+                            b.qty += it.q;
+                            b.amt += it.t;
+                            b.orderIds.add(o.id);
+                            b.units.set(it.u, (b.units.get(it.u) || 0) + it.q);
+                            totalQty += it.q;
+                            totalRev += it.t;
+                        });
+                    });
+
+                    const rows = [...buckets.values()].sort((a, b) => b.qty - a.qty || b.amt - a.amt || a.label.localeCompare(b.label));
+                    totalUnitsEl.textContent = fmtQty(totalQty) + (Math.abs(totalQty - 1) < 1e-6 ? ' unit' : ' units');
+                    metaEl.textContent = matchedOrders + (matchedOrders === 1 ? ' sale' : ' sales') + ' · ' + rows.length + (rows.length === 1 ? ' category' : ' categories');
+                    totalValFig.textContent = fmtMoney(totalRev);
+
+                    listEl.innerHTML = '';
+                    emptyEl.classList.toggle('hidden', rows.length > 0);
+                    const maxQty = rows.length ? Math.max(1, rows[0].qty) : 1;
+
+                    rows.forEach((row, idx) => {
+                        const li = document.createElement('li');
+                        if (idx > 0) li.className = 'divider pt-4';
+                        const top = document.createElement('div');
+                        top.className = 'flex justify-between gap-3 text-sm';
+                        const nameSpan = document.createElement('span');
+                        nameSpan.className = 'font-semibold truncate';
+                        nameSpan.textContent = row.label;
+                        const qtySpan = document.createElement('span');
+                        qtySpan.className = 'tnum font-semibold whitespace-nowrap';
+                        qtySpan.textContent = fmtQty(row.qty) + ' sold';
+                        top.append(nameSpan, qtySpan);
+
+                        const barTrack = document.createElement('div');
+                        barTrack.className = 'h-2 rounded-full mt-2';
+                        barTrack.style.background = 'var(--surface-2)';
+                        const barFill = document.createElement('div');
+                        barFill.className = 'h-2 rounded-full';
+                        barFill.style.width = Math.max(3, Math.round(row.qty / maxQty * 100)) + '%';
+                        barFill.style.background = 'var(--primary)';
+                        barTrack.appendChild(barFill);
+
+                        const sub = document.createElement('div');
+                        sub.className = 'flex justify-between gap-3 text-xs muted mt-1.5';
+                        const unitsStr = [...row.units.entries()].filter(([, q]) => q > 0).sort((a, b) => b[1] - a[1])
+                            .map(([u, q]) => u ? (fmtQty(q) + ' ' + u) : fmtQty(q)).join(' · ');
+                        const pct = totalQty > 0 ? Math.round(row.qty / totalQty * 100) : 0;
+                        const leftParts = [];
+                        if (unitsStr) leftParts.push(unitsStr);
+                        leftParts.push(pct + '%');
+                        leftParts.push(row.orderIds.size + (row.orderIds.size === 1 ? ' order' : ' orders'));
+                        const leftSpan = document.createElement('span');
+                        leftSpan.className = 'truncate';
+                        leftSpan.textContent = leftParts.join(' · ');
+
+                        const rightSpan = document.createElement('span');
+                        rightSpan.className = 'tnum font-medium whitespace-nowrap';
+                        const fig = document.createElement('span'); fig.className = 'fig'; fig.textContent = fmtMoney(row.amt);
+                        const mask = document.createElement('span'); mask.className = 'fig-mask';
+                        const dots = document.createElement('span'); dots.setAttribute('aria-hidden', 'true'); dots.textContent = '•••••';
+                        const sr = document.createElement('span'); sr.className = 'sr-only'; sr.textContent = 'hidden';
+                        mask.append(cur + ' ', dots, sr);
+                        rightSpan.append(fig, mask);
+                        sub.append(leftSpan, rightSpan);
+
+                        li.append(top, barTrack, sub);
+                        listEl.appendChild(li);
+                    });
+                }
+
+                seg.querySelectorAll('button').forEach(btn => btn.addEventListener('click', () => {
+                    period = btn.dataset.period;
+                    offset = 0;
+                    seg.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b === btn ? 'true' : 'false'));
+                    render();
+                }));
+                prevBtn.addEventListener('click', () => { offset--; render(); });
+                nextBtn.addEventListener('click', () => { if (offset < 0) { offset++; render(); } });
+                clientSel.addEventListener('change', () => { clientKey = clientSel.value; render(); });
+                render();
+            })();
+            </script>
+        </section>
 
 <?php
 // =====================================================================
