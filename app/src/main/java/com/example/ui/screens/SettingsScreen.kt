@@ -46,6 +46,9 @@ import com.example.data.remote.CloudSyncResult
 import com.example.data.remote.SmsBalanceResult
 import com.example.data.remote.SmsSendResult
 import com.example.ui.components.AppButton
+import com.example.ui.components.AppCard
+import com.example.ui.components.AppTextField
+import com.example.ui.components.AppearanceCard
 import com.example.ui.components.ReceiptDesignCard
 import com.example.ui.components.ScreenHeader
 import com.example.ui.components.SegmentedControl
@@ -60,7 +63,7 @@ import com.example.util.withReceiptLook
 import java.io.File
 
 enum class SettingsTab(val title: String, val icon: ImageVector, val subtitle: String) {
-    PROFILE("Business", Icons.Default.Storefront, "Business details and payment info"),
+    PROFILE("Business", Icons.Default.Storefront, "Appearance, business details and payment info"),
     BACKUP("Backup", Icons.Default.CloudSync, "Cloud sync and phone backups"),
     SMS("SMS", Icons.Default.Sms, "SMS gateway and automatic alerts")
 }
@@ -264,6 +267,7 @@ fun SettingsScreen(
                 ) {
                     when (selectedTab) {
                         SettingsTab.PROFILE -> {
+                            AppearanceCard()
                             ProfileTabContent(
                                 businessName = businessName,
                                 onBusinessNameChange = { businessName = it },
@@ -670,12 +674,7 @@ private fun ProfileTabContent(
     currencySymbol: String,
     onCurrencySymbolChange: (String) -> Unit
 ) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
-    ) {
+    AppCard(modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(0.dp)) {
         Column(
             modifier = Modifier.padding(18.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
@@ -707,68 +706,60 @@ private fun ProfileTabContent(
 
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
 
-            OutlinedTextField(
+            AppTextField(
                 value = businessName,
                 onValueChange = onBusinessNameChange,
-                label = { Text("Business Name") },
-                placeholder = { Text("e.g. BizTrack Store") },
+                label = "Business Name",
+                placeholder = "e.g. BizTrack Store",
                 singleLine = true,
-                leadingIcon = { Icon(Icons.Default.Business, contentDescription = null) },
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp)
+                leadingIcon = Icons.Default.Business,
+                modifier = Modifier.fillMaxWidth()
             )
 
-            OutlinedTextField(
+            AppTextField(
                 value = businessTagline,
                 onValueChange = onBusinessTaglineChange,
-                label = { Text("Tagline / Slogan") },
-                placeholder = { Text("e.g. Quality you can trust") },
+                label = "Tagline / Slogan",
+                placeholder = "e.g. Quality you can trust",
                 singleLine = true,
-                leadingIcon = { Icon(Icons.Default.FormatQuote, contentDescription = null) },
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp)
+                leadingIcon = Icons.Default.FormatQuote,
+                modifier = Modifier.fillMaxWidth()
             )
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                OutlinedTextField(
+                AppTextField(
                     value = businessPhone,
                     onValueChange = onBusinessPhoneChange,
-                    label = { Text("Contact Phone") },
-                    placeholder = { Text("024 000 0000") },
+                    label = "Contact Phone",
+                    placeholder = "024 000 0000",
                     singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
-                    leadingIcon = { Icon(Icons.Default.Phone, contentDescription = null) },
-                    modifier = Modifier.weight(1.5f),
-                    shape = RoundedCornerShape(12.dp)
+                    keyboardType = KeyboardType.Phone,
+                    leadingIcon = Icons.Default.Phone,
+                    modifier = Modifier.weight(1.5f)
                 )
 
-                OutlinedTextField(
+                AppTextField(
                     value = currencySymbol,
                     onValueChange = onCurrencySymbolChange,
-                    label = { Text("Currency") },
-                    placeholder = { Text("GH₵") },
+                    label = "Currency",
+                    placeholder = "GH₵",
                     singleLine = true,
-                    modifier = Modifier.weight(0.8f),
-                    shape = RoundedCornerShape(12.dp)
+                    modifier = Modifier.weight(0.8f)
                 )
             }
 
-            OutlinedTextField(
+            AppTextField(
                 value = momoPaymentDetails,
                 onValueChange = onMomoPaymentDetailsChange,
-                label = { Text("Mobile Money / Payment Instructions") },
-                placeholder = { Text("e.g. MTN MoMo: 0244XXXXXX (BizTrack Store)") },
-                supportingText = { Text("Included automatically in customer receipts & debt reminders") },
+                label = "Mobile Money / Payment Instructions",
+                placeholder = "e.g. MTN MoMo: 0244XXXXXX (BizTrack Store)",
+                supportingText = "Included automatically in customer receipts & debt reminders",
                 singleLine = false,
-                maxLines = 3,
-                leadingIcon = { Icon(Icons.Default.Payment, contentDescription = null) },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("momo_details_input"),
-                shape = RoundedCornerShape(12.dp)
+                leadingIcon = Icons.Default.Payment,
+                fieldModifier = Modifier.testTag("momo_details_input")
             )
         }
     }
@@ -806,12 +797,7 @@ private fun BackupTabContent(
     var expandedPhoneCard by remember { mutableStateOf(true) }
 
     // Section 1: Namecheap Cloud Database
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
-    ) {
+    AppCard(modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(0.dp)) {
         Column(
             modifier = Modifier
                 .padding(16.dp)
@@ -909,26 +895,23 @@ private fun BackupTabContent(
                 }
 
                 // Inputs
-                OutlinedTextField(
+                AppTextField(
                     value = cloudSyncUrl,
                     onValueChange = onCloudSyncUrlChange,
-                    label = { Text("Sync endpoint URL") },
-                    placeholder = { Text("https://yourdomain.com/api/sync.php") },
-                    leadingIcon = { Icon(Icons.Default.Language, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
+                    label = "Sync endpoint URL",
+                    placeholder = "https://yourdomain.com/api/sync.php",
+                    leadingIcon = Icons.Default.Language,
                     singleLine = true,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("cloud_sync_url_input"),
-                    shape = RoundedCornerShape(12.dp)
+                    fieldModifier = Modifier.testTag("cloud_sync_url_input")
                 )
 
-                OutlinedTextField(
+                AppTextField(
                     value = cloudSyncSecretKey,
                     onValueChange = onCloudSyncSecretKeyChange,
-                    label = { Text("Secret API Key (X-Api-Key)") },
-                    placeholder = { Text("Matches \$API_SECRET_KEY in sync.php") },
-                    leadingIcon = { Icon(Icons.Default.VpnKey, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
-                    trailingIcon = {
+                    label = "Secret API Key (X-Api-Key)",
+                    placeholder = "Matches \$API_SECRET_KEY in sync.php",
+                    leadingIcon = Icons.Default.VpnKey,
+                    trailing = {
                         IconButton(onClick = onToggleShowSecretKey) {
                             Icon(
                                 imageVector = if (showSecretKey) Icons.Default.VisibilityOff else Icons.Default.Visibility,
@@ -938,10 +921,7 @@ private fun BackupTabContent(
                     },
                     visualTransformation = if (showSecretKey) VisualTransformation.None else PasswordVisualTransformation(),
                     singleLine = true,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("cloud_sync_key_input"),
-                    shape = RoundedCornerShape(12.dp)
+                    fieldModifier = Modifier.testTag("cloud_sync_key_input")
                 )
 
                 // Test Connection Status Banner
@@ -1027,12 +1007,7 @@ private fun BackupTabContent(
     }
 
     // Section 2: Local Phone Database & 24h WorkManager
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
-    ) {
+    AppCard(modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(0.dp)) {
         Column(
             modifier = Modifier
                 .padding(16.dp)
@@ -1263,12 +1238,7 @@ private fun SmsTabContent(
     testResultStatus: Pair<Boolean, String>?,
     onSendTestSms: () -> Unit
 ) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
-    ) {
+    AppCard(modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(0.dp)) {
         Column(
             modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
@@ -1345,14 +1315,14 @@ private fun SmsTabContent(
             }
 
             // API Key Input
-            OutlinedTextField(
+            AppTextField(
                 value = smsApiKey,
                 onValueChange = onSmsApiKeyChange,
-                label = { Text("SMSOnlineGH API Key") },
-                placeholder = { Text("Paste API key from SMSOnlineGH dashboard") },
+                label = "SMSOnlineGH API Key",
+                placeholder = "Paste API key from SMSOnlineGH dashboard",
                 singleLine = true,
                 visualTransformation = if (showApiKey) VisualTransformation.None else PasswordVisualTransformation(),
-                trailingIcon = {
+                trailing = {
                     IconButton(onClick = onToggleShowApiKey) {
                         Icon(
                             imageVector = if (showApiKey) Icons.Default.VisibilityOff else Icons.Default.Visibility,
@@ -1360,10 +1330,7 @@ private fun SmsTabContent(
                         )
                     }
                 },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("sms_api_key_input"),
-                shape = RoundedCornerShape(12.dp)
+                fieldModifier = Modifier.testTag("sms_api_key_input")
             )
 
             // Balance Check Row
@@ -1403,17 +1370,14 @@ private fun SmsTabContent(
             }
 
             // Sender ID
-            OutlinedTextField(
+            AppTextField(
                 value = smsSenderId,
                 onValueChange = onSmsSenderIdChange,
-                label = { Text("Sender ID (Max 11 characters)") },
-                placeholder = { Text("BizTrack") },
+                label = "Sender ID (Max 11 characters)",
+                placeholder = "BizTrack",
                 singleLine = true,
-                supportingText = { Text("${smsSenderId.length}/11 chars • Must match approved sender name on SMSOnlineGH") },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("sms_sender_id_input"),
-                shape = RoundedCornerShape(12.dp)
+                supportingText = "${smsSenderId.length}/11 chars • Must match approved sender name on SMSOnlineGH",
+                fieldModifier = Modifier.testTag("sms_sender_id_input")
             )
 
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
@@ -1475,16 +1439,14 @@ private fun SmsTabContent(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                OutlinedTextField(
+                AppTextField(
                     value = testPhoneInput,
                     onValueChange = onTestPhoneInputChange,
-                    placeholder = { Text("0244123456") },
+                    placeholder = "0244123456",
                     singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
-                    modifier = Modifier
-                        .weight(1f)
-                        .testTag("test_sms_phone_input"),
-                    shape = RoundedCornerShape(12.dp)
+                    keyboardType = KeyboardType.Phone,
+                    modifier = Modifier.weight(1f),
+                    fieldModifier = Modifier.testTag("test_sms_phone_input")
                 )
 
                 Button(

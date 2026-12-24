@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <style name="Theme.MyApplication" parent="android:Theme.DeviceDefault.NoActionBar">
+        <!-- Shown for a moment while the app opens. -->
+        <item name="android:windowBackground">@color/app_background</item>
+    </style>
+</resources>

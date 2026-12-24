@@ -95,7 +95,7 @@ fun ReceiptDialog(
                 modifier = Modifier
                     .fillMaxWidth()
                     .widthIn(max = 460.dp)
-                    .clay(RoundedCornerShape(28.dp), c.surface)
+                    .raised(RoundedCornerShape(28.dp), c.surface)
                     .clip(RoundedCornerShape(28.dp))
                     .testTag("receipt_dialog_card")
                     .verticalScroll(rememberScrollState())

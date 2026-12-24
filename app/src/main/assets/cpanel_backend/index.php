@@ -281,29 +281,32 @@ function renderHead(string $title): void { ?>
 <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
   /* ---------- Design tokens (WCAG AA for every text/background pair) ---------- */
+  /* Same palette as the app (ui/theme/Color.kt): petrol blue, cool neutrals, marigold for money still owed. */
   :root, [data-theme="light"] {
-    --bg: #f4f4f5; --surface: #ffffff; --surface-2: #f4f4f5; --surface-3: #e4e4e7;
-    --border: #e4e4e7; --border-strong: #d4d4d8;
-    --text: #09090b; --muted: #52525b; --subtle: #71717a;
-    --primary: #4f46e5; --primary-hover: #4338ca; --on-primary: #ffffff; --primary-soft: #eef2ff; --on-primary-soft: #312e81;
+    --bg: #edf2f3; --surface: #ffffff; --surface-2: #edf2f3; --surface-3: #dce5e7;
+    --border: #dce5e7; --border-strong: #c3d0d3;
+    --text: #0e1c20; --muted: #4a5c61; --subtle: #586b70;
+    --primary: #0f5563; --primary-hover: #0a3a44; --on-primary: #ffffff; --primary-soft: #ddeef1; --on-primary-soft: #0a3a44;
+    --hero: #0f5563; --on-hero: #ffffff; --hero-owed: #f6b93b;
     --success: #15803d; --success-soft: #dcfce7; --on-success-soft: #14532d;
     --warning: #b45309; --warning-soft: #fef3c7; --on-warning-soft: #78350f;
     --danger: #dc2626; --danger-hover: #b91c1c; --danger-soft: #fee2e2; --on-danger-soft: #7f1d1d;
     --info: #1d4ed8; --info-soft: #dbeafe; --on-info-soft: #1e3a8a;
-    --ring: rgba(79, 70, 229, .35); --chart-bar: #6366f1; --chart-line: #eb6834;
-    --shadow: 0 1px 2px rgba(0,0,0,.04), 0 4px 16px rgba(0,0,0,.05);
-    --shadow-lg: 0 10px 40px rgba(0,0,0,.14);
+    --ring: rgba(15, 85, 99, .3); --chart-bar: #2a8a9b; --chart-line: #d9541e;
+    --shadow: 0 1px 2px rgba(14, 58, 68, .08), 0 2px 8px rgba(14, 58, 68, .06);
+    --shadow-lg: 0 10px 40px rgba(14, 58, 68, .2);
   }
   [data-theme="dark"] {
-    --bg: #09090b; --surface: #18181b; --surface-2: #27272a; --surface-3: #3f3f46;
-    --border: #27272a; --border-strong: #3f3f46;
-    --text: #fafafa; --muted: #a1a1aa; --subtle: #a1a1aa;
-    --primary: #818cf8; --primary-hover: #a5b4fc; --on-primary: #09090b; --primary-soft: #1e1b4b; --on-primary-soft: #e0e7ff;
+    --bg: #0b1417; --surface: #142024; --surface-2: #1f2f34; --surface-3: #35474c;
+    --border: #273a3f; --border-strong: #35474c;
+    --text: #f6f9f9; --muted: #9db1b6; --subtle: #9db1b6;
+    --primary: #6cc5d3; --primary-hover: #93d8e3; --on-primary: #06262c; --primary-soft: #123f4a; --on-primary-soft: #d0edf2;
+    --hero: #123f4a; --on-hero: #d0edf2; --hero-owed: #f6b93b;
     --success: #4ade80; --success-soft: #0b2e1a; --on-success-soft: #bbf7d0;
     --warning: #fbbf24; --warning-soft: #3a2306; --on-warning-soft: #fde68a;
     --danger: #f87171; --danger-hover: #fca5a5; --danger-soft: #3b1212; --on-danger-soft: #fecaca;
     --info: #60a5fa; --info-soft: #172554; --on-info-soft: #bfdbfe;
-    --ring: rgba(129, 140, 248, .45); --chart-bar: #6366f1; --chart-line: #d95926;
+    --ring: rgba(108, 197, 211, .4); --chart-bar: #2a8a9b; --chart-line: #e8743f;
     --shadow: 0 0 0 1px var(--border);
     --shadow-lg: 0 0 0 1px var(--border-strong), 0 20px 50px rgba(0,0,0,.6);
   }
@@ -319,7 +322,7 @@ function renderHead(string $title): void { ?>
   :focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; border-radius: 8px; }
 
   /* ---------- Surfaces ---------- */
-  .card { background: var(--surface); border-radius: 20px; box-shadow: var(--shadow); }
+  .card { background: var(--surface); border-radius: 18px; box-shadow: var(--shadow); }
   .card-pad { padding: 20px; }
   @media (min-width: 1024px) { .card-pad { padding: 24px; } }
   .divider { border-top: 1px solid var(--border); }
@@ -386,7 +389,7 @@ function renderHead(string $title): void { ?>
   .chip { height: 36px; padding: 0 14px; border-radius: 999px; font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px;
           background: var(--surface); color: var(--text); border: 1px solid var(--border); white-space: nowrap; cursor: pointer; transition: all .15s; }
   .chip:hover { border-color: var(--border-strong); }
-  .chip[aria-pressed="true"] { background: var(--text); color: var(--surface); border-color: var(--text); }
+  .chip[aria-pressed="true"] { background: var(--primary-soft); color: var(--on-primary-soft); border-color: var(--primary); }
   .chip .count { font-weight: 500; opacity: .7; }
   .scroll-x { overflow-x: auto; scrollbar-width: none; }
   .scroll-x::-webkit-scrollbar { display: none; }
@@ -417,6 +420,7 @@ function renderHead(string $title): void { ?>
   .table tbody tr { transition: background .1s; }
   .table tbody tr:hover { background: var(--surface-2); }
   .table tbody tr.clickable { cursor: pointer; }
+  @media (min-width: 768px) and (max-width: 1399px) { .table th, .table td { padding-left: 11px; padding-right: 11px; } } /* or row buttons get cut off */
   .num, .table th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
   .table th.text-right { text-align: right; }
   /* Phones: rows reflow into stacked cards so key figures and actions never scroll off-screen. */
@@ -491,6 +495,16 @@ function renderHead(string $title): void { ?>
                          mask-image: radial-gradient(130% 150% at 100% 0%, #000 15%, rgba(0,0,0,.45) 45%, transparent 75%); }
   [data-theme="dark"] .kpi-pattern { opacity: .28; }
   .kpi-pattern path { vector-effect: non-scaling-stroke; }
+  /* The one filled card. Re-pointing the tokens keeps its text, icon and eye button readable. */
+  .kpi-card.kpi-hero { background: var(--hero); color: var(--on-hero); --text: var(--on-hero); --muted: color-mix(in srgb, var(--on-hero) 85%, var(--hero)); --pat: var(--on-hero);
+              --primary-soft: color-mix(in srgb, var(--on-hero) 16%, transparent); --on-primary-soft: var(--on-hero); --surface-3: var(--primary-soft); }
+  .kpi-hero :focus-visible { outline-color: var(--on-hero); }
+  /* Paid against owed. While amounts are hidden it is one plain bar, so the split stays private. */
+  .paid-bar { display: flex; gap: 3px; height: 8px; margin-top: 14px; }
+  .paid-bar > span { border-radius: 999px; background: var(--on-hero); min-width: 4px; }
+  .paid-bar > .owed { background: var(--hero-owed); }
+  html:not([data-figures="shown"]) .paid-bar { border-radius: 999px; background: color-mix(in srgb, var(--on-hero) 25%, transparent); }
+  html:not([data-figures="shown"]) .paid-bar > span { display: none; }
   .pat-primary { --pat: var(--primary); } .pat-info { --pat: var(--info); } .pat-success { --pat: var(--success); } .pat-danger { --pat: var(--danger); }
   /* Amount masking: data-figures on <html> picks the real or the dotted form. */
   html:not([data-figures="shown"]) .fig { display: none !important; }
@@ -670,7 +684,7 @@ if (!empty($DB_NAME) && !empty($DB_USER)) {
             http_response_code(500);
             header('Content-Type: text/html; charset=utf-8');
             echo '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Database upgrade needed</title>'
-                . '<body style="font:16px/1.55 system-ui,sans-serif;max-width:640px;margin:48px auto;padding:0 16px;color:#09090b;background:#f4f4f5">'
+                . '<body style="font:16px/1.55 system-ui,sans-serif;max-width:640px;margin:48px auto;padding:0 16px;color:#0e1c20;background:#edf2f3">'
                 . '<h1 style="font-size:22px">The database could not be upgraded</h1>'
                 . '<p>BizTrack connected to your database but could not add what the new version needs. Your data has not been changed, and your settings in <code>config.php</code> are fine: you do not need to run setup again.</p>'
                 . '<p style="background:#fff;border:1px solid #e4e4e7;border-radius:12px;padding:12px 14px"><strong>Reason:</strong> ' . htmlspecialchars($e->getMessage(), ENT_QUOTES, 'UTF-8') . '</p>'
@@ -1477,6 +1491,12 @@ if ($tab === 'dashboard'):
                 <div class="flex items-center gap-2 muted text-sm font-medium"><span class="kpi-icon bg-tone-primary"><?= icon('chart', 'ic-sm') ?></span> Total sales<?= figuresToggle(true) ?></div>
                 <div class="kpi"><?= kpiMoney($totalSalesSum) ?></div>
                 <div class="text-sm muted mt-1"><?= number_format($totalSalesCount) ?> <?= $totalSalesCount === 1 ? 'sale' : 'sales' ?> all time<?= $totalSalesCount > 0 ? ' · ' . maskedMoney($totalSalesSum / $totalSalesCount) . ' average' : '' ?></div>
+                <?php if ($totalCollectedSum + $totalDebtSum > 0): ?>
+                <div class="paid-bar" aria-hidden="true">
+                    <?php if ($totalCollectedSum > 0): ?><span style="flex: <?= round($totalCollectedSum, 2) ?> 0 0"></span><?php endif; ?>
+                    <?php if ($totalDebtSum > 0): ?><span class="owed" style="flex: <?= round($totalDebtSum, 2) ?> 0 0"></span><?php endif; ?>
+                </div>
+                <?php endif; ?>
             </div>
             <div class="card card-pad kpi-card pat-primary">
                 <?= kpiPattern() ?>

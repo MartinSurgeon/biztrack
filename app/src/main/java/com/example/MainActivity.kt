@@ -4,10 +4,12 @@ import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
+import android.graphics.Color as AndroidColor
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
+import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
@@ -45,6 +47,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.unit.sp
 import com.example.ui.theme.AppTheme
 import com.example.ui.theme.MyApplicationTheme
+import com.example.ui.theme.appInDarkTheme
 import com.example.ui.viewmodel.FarmViewModel
 import com.example.util.Formatters
 import com.example.util.NotificationHelper
@@ -160,7 +163,14 @@ class MainActivity : ComponentActivity() {
         handleIncomingIntent(intent)
 
         setContent {
-            MyApplicationTheme {
+            val dark = appInDarkTheme()
+            // Match the status and navigation bars to the app's mode, which can differ from the phone's.
+            DisposableEffect(dark) {
+                val bars = SystemBarStyle.auto(AndroidColor.TRANSPARENT, AndroidColor.TRANSPARENT) { dark }
+                enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
+                onDispose {}
+            }
+            MyApplicationTheme(darkTheme = dark) {
                 MainAppContent(
                     viewModel = viewModel,
                     requestedScreenTarget = requestedScreenTarget

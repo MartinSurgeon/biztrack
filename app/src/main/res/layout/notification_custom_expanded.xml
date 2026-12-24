@@ -32,7 +32,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="BizTrack"
-                android:textColor="#1B5E20"
+                android:textColor="@color/widget_accent"
                 android:textSize="12sp"
                 android:textStyle="bold" />
 
@@ -41,7 +41,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Sales &amp; Debt Transaction Notice"
-                android:textColor="#748A74"
+                android:textColor="@color/widget_muted"
                 android:textSize="10sp" />
         </LinearLayout>
 
@@ -53,7 +53,7 @@
             android:paddingHorizontal="8dp"
             android:paddingVertical="3dp"
             android:text="CONFIRMED"
-            android:textColor="#1B5E20"
+            android:textColor="@color/widget_accent"
             android:textSize="10sp"
             android:textStyle="bold" />
     </LinearLayout>
@@ -63,7 +63,7 @@
         android:layout_height="1dp"
         android:layout_marginTop="8dp"
         android:layout_marginBottom="10dp"
-        android:background="#E2EBE2" />
+        android:background="@color/widget_line" />
 
     <!-- Title & Primary Details -->
     <TextView
@@ -71,7 +71,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:text="Invoice #INV-20260830-01"
-        android:textColor="#1A201A"
+        android:textColor="@color/widget_text"
         android:textSize="15sp"
         android:textStyle="bold" />
 
@@ -81,7 +81,7 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="2dp"
         android:text="Customer: Ama Osei (0244123456)"
-        android:textColor="#3D4E3D"
+        android:textColor="@color/widget_text"
         android:textSize="12sp" />
 
     <!-- Amount Summary Box -->
@@ -103,7 +103,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="TOTAL VALUE"
-                android:textColor="#667766"
+                android:textColor="@color/widget_muted"
                 android:textSize="9sp"
                 android:textStyle="bold" />
 
@@ -112,7 +112,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="GH₵ 1,200.00"
-                android:textColor="#1B5E20"
+                android:textColor="@color/widget_accent"
                 android:textSize="14sp"
                 android:textStyle="bold" />
         </LinearLayout>
@@ -121,7 +121,7 @@
             android:layout_width="1dp"
             android:layout_height="28dp"
             android:layout_marginHorizontal="6dp"
-            android:background="#C2DCBE" />
+            android:background="@color/widget_line" />
 
         <LinearLayout
             android:layout_width="0dp"
@@ -134,7 +134,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="PAYMENT STATUS"
-                android:textColor="#667766"
+                android:textColor="@color/widget_muted"
                 android:textSize="9sp"
                 android:textStyle="bold" />
 
@@ -143,7 +143,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Paid in Full (Cash)"
-                android:textColor="#1B5E20"
+                android:textColor="@color/widget_accent"
                 android:textSize="12sp"
                 android:textStyle="bold" />
         </LinearLayout>
@@ -155,7 +155,7 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
         android:text="📱 Tap to view official receipt or share to customer on WhatsApp"
-        android:textColor="#5E705E"
+        android:textColor="@color/widget_muted"
         android:textSize="10sp" />
 
 </LinearLayout>

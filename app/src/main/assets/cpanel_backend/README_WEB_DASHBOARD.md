@@ -40,7 +40,7 @@ This web interface allows you to manage your business inventory, sales, customer
 
 ## 💻 Available CRUD Features on the Web Dashboard
 
-Works for any kind of business (shop, salon, restaurant, repairs, farm…), in light or dark mode, on desktop and phone.
+Works for any kind of business (shop, salon, restaurant, repairs, farm…), in light or dark mode (switch at the bottom of the menu), on desktop and phone.
 
 - **Dashboard**: Total sales (all time), today's and this month's sales (with change vs. the same days last month), money collected, money owed, a 14-day sales chart with a 7-day average line (hover or tap a day for its figures), best sellers, who owes you, and what's running low. The figure cards rearrange to fit any screen, from a small phone to a wide monitor.
 - **New sale (POS)**: Tap products to add them (search and category filters), adjust quantities and prices, pick or type a customer, apply a discount, choose full / deposit / credit payment and a method. Stock is deducted automatically and a receipt opens when you're done.

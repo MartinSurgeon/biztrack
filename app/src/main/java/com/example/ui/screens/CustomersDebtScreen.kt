@@ -292,6 +292,10 @@ fun CustomerDebtCard(
                 modifier = Modifier.testTag("badge_carrying_balance_${customer.id}")
             )
         }
+        if (owesMoney) {
+            Spacer(Modifier.height(10.dp))
+            PaidBar(paid = customer.totalPaid, owed = displayDebt)
+        }
 
         if (customer.notes.isNotBlank()) {
             Spacer(Modifier.height(8.dp))
@@ -321,7 +325,7 @@ fun CustomerDebtCard(
                     height = 42.dp, modifier = Modifier.weight(1f).testTag("pay_debt_button_${customer.id}")
                 )
                 CircleIconButton(
-                    Icons.Default.Sms, "Send SMS reminder", onSendReminderSms, tone = Tone.PRIMARY, size = 42.dp,
+                    Icons.Default.Sms, "Send SMS reminder", onSendReminderSms, size = 42.dp,
                     modifier = Modifier.testTag("sms_reminder_button_${customer.id}")
                 )
             } else {
@@ -337,7 +341,7 @@ fun CustomerDebtCard(
                 modifier = Modifier.testTag("payment_history_button_${customer.id}")
             )
             CircleIconButton(
-                Icons.Default.Share, "Share statement on WhatsApp", onShareWhatsAppStatement, tone = Tone.SUCCESS, size = 42.dp,
+                Icons.Default.Share, "Share statement on WhatsApp", onShareWhatsAppStatement, size = 42.dp,
                 modifier = Modifier.testTag("whatsapp_statement_button_${customer.id}")
             )
             CircleIconButton(Icons.Default.Edit, "Edit customer", onEditCustomer, size = 42.dp)

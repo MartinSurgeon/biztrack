@@ -27,7 +27,7 @@
             android:layout_marginStart="8dp"
             android:layout_weight="1"
             android:text="BizTrack"
-            android:textColor="#1B5E20"
+            android:textColor="@color/widget_accent"
             android:textSize="13sp"
             android:textStyle="bold" />
 
@@ -36,7 +36,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="Updated just now"
-            android:textColor="#556B55"
+            android:textColor="@color/widget_muted"
             android:textSize="10sp" />
 
         <ImageView
@@ -46,7 +46,7 @@
             android:layout_marginStart="6dp"
             android:background="?android:attr/selectableItemBackgroundBorderless"
             android:src="@android:drawable/ic_popup_sync"
-            android:tint="#1B5E20"
+            android:tint="@color/widget_accent"
             android:contentDescription="Refresh Widget" />
     </LinearLayout>
 
@@ -75,7 +75,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="TODAY'S SALES"
-                android:textColor="#556B55"
+                android:textColor="@color/widget_muted"
                 android:textSize="10sp"
                 android:textStyle="bold" />
 
@@ -85,7 +85,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
                 android:text="GH₵ 0.00"
-                android:textColor="#1B5E20"
+                android:textColor="@color/widget_accent"
                 android:textSize="14sp"
                 android:textStyle="bold" />
 
@@ -94,7 +94,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="0 orders completed"
-                android:textColor="#748A74"
+                android:textColor="@color/widget_muted"
                 android:textSize="9sp" />
         </LinearLayout>
 
@@ -114,7 +114,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="TOTAL OWED (DEBT)"
-                android:textColor="#8B3A3A"
+                android:textColor="@color/widget_muted"
                 android:textSize="10sp"
                 android:textStyle="bold" />
 
@@ -124,7 +124,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
                 android:text="GH₵ 0.00"
-                android:textColor="#C62828"
+                android:textColor="@color/widget_owed"
                 android:textSize="14sp"
                 android:textStyle="bold" />
 
@@ -133,7 +133,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="0 customers owing"
-                android:textColor="#885555"
+                android:textColor="@color/widget_muted"
                 android:textSize="9sp" />
         </LinearLayout>
     </LinearLayout>
@@ -153,7 +153,7 @@
             android:background="@drawable/widget_button_bg"
             android:gravity="center"
             android:text="+ New Sale"
-            android:textColor="#FFFFFF"
+            android:textColor="@color/widget_on_accent"
             android:textSize="11sp"
             android:textStyle="bold" />
 
@@ -166,7 +166,7 @@
             android:background="@drawable/widget_button_secondary_bg"
             android:gravity="center"
             android:text="👥 Debt Ledger"
-            android:textColor="#1B5E20"
+            android:textColor="@color/widget_accent"
             android:textSize="11sp"
             android:textStyle="bold" />
     </LinearLayout>

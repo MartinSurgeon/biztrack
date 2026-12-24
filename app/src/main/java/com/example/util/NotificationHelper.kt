@@ -28,8 +28,8 @@ object NotificationHelper {
     const val EXTRA_CUSTOMER_ID = "extra_customer_id"
 
     // Primary Brand Forest Green
-    private const val BRAND_COLOR = 0xFF1B5E20.toInt()
-    private const val DEBT_RED_COLOR = 0xFFC62828.toInt()
+    private const val BRAND_COLOR = 0xFF0F5563.toInt()
+    private const val DEBT_RED_COLOR = 0xFFDC2626.toInt()
 
     /**
      * Set up Notification Channels for Android 8.0+ (API 26+)

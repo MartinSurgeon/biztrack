@@ -7,30 +7,33 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 
 // ---------------------------------------------------------------------------
-// Raw palette (zinc neutrals + indigo accent). Every text/background pairing
-// used by the theme below meets WCAG AA (>= 4.5:1) in both light and dark mode.
+// Raw palette: petrol blue on cool, petrol-tinted neutrals ("Mist"), and marigold for money
+// still owed. Text/background pairings used by the theme are checked by ThemeTest.
 // ---------------------------------------------------------------------------
 object Palette {
-    val Zinc50 = Color(0xFFFAFAFA)
-    val Zinc100 = Color(0xFFF4F4F5)
-    val Zinc200 = Color(0xFFE4E4E7)
-    val Zinc300 = Color(0xFFD4D4D8)
-    val Zinc400 = Color(0xFFA1A1AA)
-    val Zinc500 = Color(0xFF71717A)
-    val Zinc600 = Color(0xFF52525B)
-    val Zinc700 = Color(0xFF3F3F46)
-    val Zinc800 = Color(0xFF27272A)
-    val Zinc850 = Color(0xFF1F1F23)
-    val Zinc900 = Color(0xFF18181B)
-    val Zinc950 = Color(0xFF09090B)
+    val Mist50 = Color(0xFFF6F9F9)
+    val Mist100 = Color(0xFFEDF2F3)
+    val Mist200 = Color(0xFFDCE5E7)
+    val Mist300 = Color(0xFFC3D0D3)
+    val Mist400 = Color(0xFF9DB1B6)
+    val Mist600 = Color(0xFF4A5C61)
+    val Mist700 = Color(0xFF35474C)
+    val Mist750 = Color(0xFF273A3F)
+    val Mist800 = Color(0xFF1F2F34)
+    val Mist850 = Color(0xFF19272B)
+    val Mist900 = Color(0xFF142024)
+    val Mist950 = Color(0xFF0B1417)
+    val Ink = Color(0xFF0E1C20)
 
-    val Indigo50 = Color(0xFFEEF2FF)
-    val Indigo100 = Color(0xFFE0E7FF)
-    val Indigo300 = Color(0xFFA5B4FC)
-    val Indigo400 = Color(0xFF818CF8)
-    val Indigo600 = Color(0xFF4F46E5)
-    val Indigo900 = Color(0xFF312E81)
-    val Indigo950 = Color(0xFF1E1B4B)
+    val Petrol50 = Color(0xFFDDEEF1)
+    val Petrol200 = Color(0xFFD0EDF2)
+    val Petrol300 = Color(0xFF6CC5D3)
+    val Petrol600 = Color(0xFF0F5563)
+    val Petrol800 = Color(0xFF123F4A)
+    val Petrol900 = Color(0xFF0A3A44)
+    val Petrol950 = Color(0xFF06262C)
+
+    val Marigold = Color(0xFFF6B93B)
 }
 
 /**
@@ -57,6 +60,12 @@ data class StatusColors(
     val onInfoContainer: Color,
     val whatsApp: Color,
     val cardBorder: Color,
+    val cardShadow: Color,
+    /** Fill of the main figure card on Home, and what goes on it. */
+    val hero: Color,
+    val onHero: Color,
+    /** The part of a sum still owed, on the hero card. */
+    val heroOwed: Color,
     val isDark: Boolean
 )
 
@@ -77,12 +86,16 @@ val LightStatusColors = StatusColors(
     infoContainer = Color(0xFFDBEAFE),
     onInfoContainer = Color(0xFF1E3A8A),
     whatsApp = Color(0xFF128C4A),
-    cardBorder = Palette.Zinc200,
+    cardBorder = Palette.Mist200,
+    cardShadow = Color(0x660E3A44),
+    hero = Palette.Petrol600,
+    onHero = Color.White,
+    heroOwed = Palette.Marigold,
     isDark = false
 )
 
 val DarkStatusColors = StatusColors(
-    success = Color(0xFF4ADE80),          // 10:1 on zinc-900
+    success = Color(0xFF4ADE80),          // 10:1 on the dark card
     onSuccess = Color(0xFF052E16),
     successContainer = Color(0xFF0B2E1A),
     onSuccessContainer = Color(0xFFBBF7D0),
@@ -90,7 +103,7 @@ val DarkStatusColors = StatusColors(
     onWarning = Color(0xFF451A03),
     warningContainer = Color(0xFF3A2306),
     onWarningContainer = Color(0xFFFDE68A),
-    danger = Color(0xFFF87171),           // 6.6:1 on zinc-900
+    danger = Color(0xFFF87171),           // 6.6:1 on the dark card
     onDanger = Color(0xFF450A0A),
     dangerContainer = Color(0xFF3B1212),
     onDangerContainer = Color(0xFFFECACA),
@@ -98,7 +111,11 @@ val DarkStatusColors = StatusColors(
     infoContainer = Color(0xFF172554),
     onInfoContainer = Color(0xFFBFDBFE),
     whatsApp = Color(0xFF25D366),
-    cardBorder = Palette.Zinc800,
+    cardBorder = Palette.Mist750,
+    cardShadow = Color.Transparent,
+    hero = Palette.Petrol800,
+    onHero = Palette.Petrol200,
+    heroOwed = Palette.Marigold,
     isDark = true
 )
 

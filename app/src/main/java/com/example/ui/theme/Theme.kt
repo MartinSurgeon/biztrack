@@ -1,7 +1,6 @@
 package com.example.ui.theme
 
 import android.app.Activity
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
@@ -16,38 +15,38 @@ import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 
 private val LightColorScheme = lightColorScheme(
-    primary = Palette.Indigo600,                 // 6.3:1 against white, white text 6.3:1
+    primary = Palette.Petrol600,
     onPrimary = Color.White,
-    primaryContainer = Palette.Indigo50,
-    onPrimaryContainer = Palette.Indigo900,
-    inversePrimary = Palette.Indigo400,
-    secondary = Palette.Zinc900,
+    primaryContainer = Palette.Petrol50,
+    onPrimaryContainer = Palette.Petrol900,
+    inversePrimary = Palette.Petrol300,
+    secondary = Palette.Mist900,
     onSecondary = Color.White,
-    secondaryContainer = Palette.Zinc100,
-    onSecondaryContainer = Palette.Zinc900,
+    secondaryContainer = Palette.Mist100,
+    onSecondaryContainer = Palette.Mist900,
     tertiary = Color(0xFF0F766E),
     onTertiary = Color.White,
     tertiaryContainer = Color(0xFFCCFBF1),
     onTertiaryContainer = Color(0xFF134E4A),
-    background = Color(0xFFEEF0F6),              // cool tint so clay cards stand out; zinc-600 text 7:1
-    onBackground = Palette.Zinc950,
+    background = Palette.Mist100,
+    onBackground = Palette.Ink,
     surface = Color.White,
-    onSurface = Palette.Zinc950,                 // 19.8:1
-    surfaceVariant = Palette.Zinc100,
-    onSurfaceVariant = Palette.Zinc600,          // 7.7:1 on white, 7.0:1 on zinc-100
+    onSurface = Palette.Ink,
+    surfaceVariant = Palette.Mist100,
+    onSurfaceVariant = Palette.Mist600,
     surfaceTint = Color.Transparent,
-    inverseSurface = Palette.Zinc900,
-    inverseOnSurface = Palette.Zinc50,
-    outline = Palette.Zinc300,
-    outlineVariant = Palette.Zinc200,
+    inverseSurface = Palette.Mist900,
+    inverseOnSurface = Palette.Mist50,
+    outline = Palette.Mist300,
+    outlineVariant = Palette.Mist200,
     scrim = Color.Black,
     surfaceBright = Color.White,
-    surfaceDim = Palette.Zinc200,
+    surfaceDim = Palette.Mist200,
     surfaceContainerLowest = Color.White,
     surfaceContainerLow = Color.White,
     surfaceContainer = Color.White,
-    surfaceContainerHigh = Palette.Zinc50,
-    surfaceContainerHighest = Palette.Zinc100,
+    surfaceContainerHigh = Palette.Mist50,
+    surfaceContainerHighest = Palette.Mist100,
     error = LightStatusColors.danger,
     onError = Color.White,
     errorContainer = LightStatusColors.dangerContainer,
@@ -55,38 +54,38 @@ private val LightColorScheme = lightColorScheme(
 )
 
 private val DarkColorScheme = darkColorScheme(
-    primary = Palette.Indigo400,                 // 6.4:1 on zinc-900
-    onPrimary = Palette.Zinc950,                 // 7.2:1 on indigo-400
-    primaryContainer = Palette.Indigo950,
-    onPrimaryContainer = Palette.Indigo100,
-    inversePrimary = Palette.Indigo600,
-    secondary = Palette.Zinc100,
-    onSecondary = Palette.Zinc950,
-    secondaryContainer = Palette.Zinc800,
-    onSecondaryContainer = Palette.Zinc50,
+    primary = Palette.Petrol300,
+    onPrimary = Palette.Petrol950,
+    primaryContainer = Palette.Petrol800,
+    onPrimaryContainer = Palette.Petrol200,
+    inversePrimary = Palette.Petrol600,
+    secondary = Palette.Mist100,
+    onSecondary = Palette.Mist950,
+    secondaryContainer = Palette.Mist800,
+    onSecondaryContainer = Palette.Mist50,
     tertiary = Color(0xFF5EEAD4),
     onTertiary = Color(0xFF042F2E),
     tertiaryContainer = Color(0xFF134E4A),
     onTertiaryContainer = Color(0xFFCCFBF1),
-    background = Palette.Zinc950,
-    onBackground = Palette.Zinc50,
-    surface = Palette.Zinc900,
-    onSurface = Palette.Zinc50,                  // 17:1
-    surfaceVariant = Palette.Zinc800,
-    onSurfaceVariant = Palette.Zinc400,          // 7.0:1 on zinc-900, 5.6:1 on zinc-800
+    background = Palette.Mist950,
+    onBackground = Palette.Mist50,
+    surface = Palette.Mist900,
+    onSurface = Palette.Mist50,
+    surfaceVariant = Palette.Mist800,
+    onSurfaceVariant = Palette.Mist400,
     surfaceTint = Color.Transparent,
-    inverseSurface = Palette.Zinc100,
-    inverseOnSurface = Palette.Zinc900,
-    outline = Palette.Zinc700,
-    outlineVariant = Palette.Zinc800,
+    inverseSurface = Palette.Mist100,
+    inverseOnSurface = Palette.Mist900,
+    outline = Palette.Mist700,
+    outlineVariant = Palette.Mist750,
     scrim = Color.Black,
-    surfaceBright = Palette.Zinc800,
-    surfaceDim = Palette.Zinc950,
-    surfaceContainerLowest = Palette.Zinc950,
-    surfaceContainerLow = Palette.Zinc900,
-    surfaceContainer = Palette.Zinc900,
-    surfaceContainerHigh = Palette.Zinc850,
-    surfaceContainerHighest = Palette.Zinc800,
+    surfaceBright = Palette.Mist800,
+    surfaceDim = Palette.Mist950,
+    surfaceContainerLowest = Palette.Mist950,
+    surfaceContainerLow = Palette.Mist900,
+    surfaceContainer = Palette.Mist900,
+    surfaceContainerHigh = Palette.Mist850,
+    surfaceContainerHighest = Palette.Mist800,
     error = DarkStatusColors.danger,
     onError = DarkStatusColors.onDanger,
     errorContainer = DarkStatusColors.dangerContainer,
@@ -103,7 +102,7 @@ val AppShapes = Shapes(
 
 @Composable
 fun MyApplicationTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
+    darkTheme: Boolean = appInDarkTheme(),
     content: @Composable () -> Unit,
 ) {
     val colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme

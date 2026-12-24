@@ -24,13 +24,13 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * Renders clay cards and product thumbnails through Android's HardwareRenderer (like a real
- * phone), since shadow layers behave differently there than in software rendering.
+ * Renders cards and product thumbnails through Android's HardwareRenderer (like a real
+ * phone), since shadows behave differently there than in software rendering.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(qualifiers = RobolectricDeviceQualifiers.Pixel8, sdk = [35])
-class ClayHardwareRenderTest {
+class CardHardwareRenderTest {
 
     companion object {
         @JvmStatic @BeforeClass fun hardware() {
@@ -74,11 +74,11 @@ class ClayHardwareRenderTest {
             }
         }
         composeTestRule.waitForIdle()
-        captureScreenRoboImage("src/test/screenshots/clay_hw_${name}.png")
+        captureScreenRoboImage("src/test/screenshots/card_hw_${name}.png")
     }
 
-    @Test fun clay_light() = render("light", false)
-    @Test fun clay_dark() = render("dark", true)
+    @Test fun card_light() = render("light", false)
+    @Test fun card_dark() = render("dark", true)
 
     @OptIn(ExperimentalRoborazziApi::class)
     private fun productForm(name: String, dark: Boolean) {

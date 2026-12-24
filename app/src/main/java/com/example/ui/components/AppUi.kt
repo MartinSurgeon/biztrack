@@ -29,6 +29,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.VisualTransformation
@@ -41,8 +43,8 @@ import com.example.ui.theme.AppTheme
 
 // ---------------------------------------------------------------------------
 // Design system primitives. Styled after modern React Native apps: neutral
-// grouped backgrounds, white rounded cards with a soft shadow (hairline border
-// in dark mode), large bold titles, filled inputs and pill controls.
+// grouped backgrounds, rounded cards with a small shadow (hairline edge in dark
+// mode, see Raised.kt), large bold titles, filled inputs and pill controls.
 // ---------------------------------------------------------------------------
 
 enum class Tone { NEUTRAL, PRIMARY, SUCCESS, WARNING, DANGER, INFO }
@@ -92,7 +94,7 @@ fun Modifier.pressable(enabled: Boolean = true, onClick: () -> Unit): Modifier {
 fun AppCard(
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
-    shape: Shape = RoundedCornerShape(24.dp),
+    shape: Shape = RoundedCornerShape(18.dp),
     color: Color = MaterialTheme.colorScheme.surface,
     borderColor: Color? = null,
     contentPadding: PaddingValues = PaddingValues(16.dp),
@@ -102,7 +104,7 @@ fun AppCard(
     val source = remember { MutableInteractionSource() }
     val base = modifier
         .then(if (onClick != null) Modifier.pressScale(source, 0.97f) else Modifier)
-        .clay(shape, color)
+        .raised(shape, color)
         .then(if (borderColor != null && borderColor != Color.Transparent) Modifier.border(1.dp, borderColor, shape) else Modifier)
         .clip(shape)
         .then(if (pattern != null) Modifier.wavePattern(pattern) else Modifier)
@@ -474,6 +476,8 @@ fun <T> SegmentedControl(
             .fillMaxWidth()
             .clip(RoundedCornerShape(14.dp))
             .background(if (AppTheme.status.isDark) c.surface else c.surfaceDim)
+            // Dark cards have the same colour as the track, so it needs an edge to show.
+            .then(if (AppTheme.status.isDark) Modifier.border(1.dp, c.outlineVariant, RoundedCornerShape(14.dp)) else Modifier)
             .padding(3.dp),
         horizontalArrangement = Arrangement.spacedBy(3.dp)
     ) {
@@ -489,7 +493,7 @@ fun <T> SegmentedControl(
                     .height(36.dp)
                     .then(
                         if (isSelected && !AppTheme.status.isDark)
-                            Modifier.shadow(2.dp, RoundedCornerShape(11.dp), ambientColor = Color(0x14000000), spotColor = Color(0x1F000000))
+                            Modifier.shadow(2.dp, RoundedCornerShape(11.dp), ambientColor = AppTheme.status.cardShadow, spotColor = AppTheme.status.cardShadow)
                         else Modifier
                     )
                     .clip(RoundedCornerShape(11.dp))
@@ -511,7 +515,7 @@ fun <T> SegmentedControl(
     }
 }
 
-/** Pill chip; selected state is a high-contrast inverted fill. */
+/** Pill chip; selected state is tinted with an outline in the main colour. */
 @Composable
 fun PillChip(
     text: String,
@@ -522,8 +526,8 @@ fun PillChip(
     count: Int? = null
 ) {
     val c = MaterialTheme.colorScheme
-    val bg by animateColorAsState(if (selected) c.onSurface else c.surface, label = "chipBg")
-    val fg = if (selected) c.surface else c.onSurface
+    val bg by animateColorAsState(if (selected) c.primaryContainer else c.surface, label = "chipBg")
+    val fg = if (selected) c.onPrimaryContainer else c.onSurface
     val source = remember { MutableInteractionSource() }
     Row(
         modifier = modifier
@@ -531,7 +535,7 @@ fun PillChip(
             .pressScale(source, 0.95f)
             .clip(RoundedCornerShape(50))
             .background(bg)
-            .then(if (!selected) Modifier.border(1.dp, c.outlineVariant, RoundedCornerShape(50)) else Modifier)
+            .border(1.dp, if (selected) c.primary else c.outlineVariant, RoundedCornerShape(50))
             .clickable(interactionSource = source, indication = LocalIndication.current, onClick = onClick)
             .padding(horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -546,7 +550,7 @@ fun PillChip(
             Text(
                 count.toString(),
                 style = MaterialTheme.typography.labelMedium,
-                color = if (selected) c.surface.copy(alpha = 0.75f) else c.onSurfaceVariant
+                color = if (selected) c.onPrimaryContainer else c.onSurfaceVariant
             )
         }
     }
@@ -642,6 +646,38 @@ fun Banner(
         }
         Text(text, style = MaterialTheme.typography.bodyMedium, color = t.onContainer, modifier = Modifier.weight(1f))
         if (trailing != null) trailing()
+    }
+}
+
+/**
+ * How much of a sum is paid: the filled part is [paid], the rest is still owed.
+ * While amounts are hidden pass [masked], or the bar would give the split away.
+ */
+@Composable
+fun PaidBar(
+    paid: Double,
+    owed: Double,
+    modifier: Modifier = Modifier,
+    masked: Boolean = false,
+    paidColor: Color = AppTheme.status.success,
+    owedColor: Color = MaterialTheme.colorScheme.outlineVariant,
+    height: Dp = 6.dp
+) {
+    val total = paid + owed
+    val target = if (masked || total <= 0.0) 0f else (paid / total).toFloat().coerceIn(0f, 1f)
+    val share by animateFloatAsState(target, label = "paidShare")
+    val description = if (masked) "Amount hidden" else "${(target * 100).toInt()}% paid"
+    Row(
+        modifier = modifier.fillMaxWidth().height(height).semantics { contentDescription = description },
+        horizontalArrangement = Arrangement.spacedBy(3.dp)
+    ) {
+        val shape = RoundedCornerShape(50)
+        if (masked || total <= 0.0) {
+            Box(Modifier.weight(1f).fillMaxHeight().clip(shape).background(paidColor.copy(alpha = 0.25f)))
+        } else {
+            if (share > 0.005f) Box(Modifier.weight(share).fillMaxHeight().clip(shape).background(paidColor))
+            if (share < 0.995f) Box(Modifier.weight(1f - share).fillMaxHeight().clip(shape).background(owedColor))
+        }
     }
 }
 

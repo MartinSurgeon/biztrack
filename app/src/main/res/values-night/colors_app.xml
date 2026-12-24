@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Same palette as ui/theme/Color.kt. The home-screen widget and notifications follow the phone's setting. -->
+<resources>
+    <color name="app_background">#0B1417</color>
+    <color name="widget_bg">#0B1417</color>
+    <color name="widget_card">#142024</color>
+    <color name="widget_soft">#1F2F34</color>
+    <color name="widget_line">#35474C</color>
+    <color name="widget_text">#F6F9F9</color>
+    <color name="widget_muted">#9DB1B6</color>
+    <color name="widget_accent">#6CC5D3</color>
+    <color name="widget_on_accent">#06262C</color>
+    <color name="widget_owed">#F87171</color>
+</resources>
